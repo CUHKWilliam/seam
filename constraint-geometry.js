@@ -12,7 +12,9 @@ export function deriveStage(program) {
   }
   steps.push(['move', ['move_cost'], rotation ? '⟨move cost⟩' : '⟨cost⟩',
     'np.linalg.norm(\n    ⟨source coordinates⟩\n    - (⟨target coordinates⟩ + ⟨offset vector⟩)\n)']);
-  for (const [role, name] of [['source', source], ['target', target]]) {
+  // Captures use the older part name for the teapot's opening rim.
+  const targetPart = target === "'pot opening'" ? "'teapot opening'" : target;
+  for (const [role, name] of [['source', source], ['target', targetPart]]) {
     steps.push(
       ['centroid', ['get_centroid'], `⟨${role} coordinates⟩`, `get_centroid(⟨${role} cloud⟩).point`],
       ['pc', ['get_pc'], `⟨${role} cloud⟩`, `get_pc(${name}, -1)`],
