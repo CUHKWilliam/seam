@@ -93,7 +93,7 @@
       "mask": "opening-stage-1-mask.jpg",
       "mask_pixels": [
         586,
-        4498
+        1899
       ],
       "tracking_error": 0.004629790601358266
     },
@@ -171,7 +171,7 @@
       "mask": "opening-stage-2-mask.jpg",
       "mask_pixels": [
         510,
-        4480
+        1938
       ],
       "tracking_error": 0.006555571048102909
     },
@@ -249,7 +249,7 @@
       "mask": "opening-stage-3-mask.jpg",
       "mask_pixels": [
         394,
-        4497
+        1903
       ],
       "tracking_error": 0.009739833180875603
     },
@@ -327,7 +327,7 @@
       "mask": "opening-stage-4-mask.jpg",
       "mask_pixels": [
         2637,
-        4491
+        1934
       ],
       "tracking_error": 0.01447411452810098
     },
@@ -405,7 +405,7 @@
       "mask": "opening-stage-5-mask.jpg",
       "mask_pixels": [
         5485,
-        4395
+        1632
       ],
       "tracking_error": 0.00033672517977081234
     },
@@ -483,7 +483,7 @@
       "mask": "opening-stage-6-mask.jpg",
       "mask_pixels": [
         221,
-        0
+        383
       ],
       "tracking_error": 0.0054492113833554505
     }

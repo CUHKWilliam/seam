@@ -34,7 +34,7 @@ const history = new Map();
 function maskSummary(stage) {
   const [movingPixels, targetPixels] = stage.mask_pixels;
   if (task.value !== 'lid') return `${movingPixels} moving-part px · ${targetPixels} receptacle px`;
-  return targetPixels ? `${targetPixels} visible opening px · MuJoCo geometry` : 'Opening occluded by the lid';
+  return targetPixels ? `${targetPixels} visible rim px · MuJoCo geometry` : 'Rim occluded by the lid';
 }
 
 function showStage(index, executed = false, solved) {
@@ -44,11 +44,11 @@ function showStage(index, executed = false, solved) {
     button.setAttribute('aria-pressed', String(position === index));
   }
   maskRGB.src = directory + stage.mask.replace('-mask.jpg', '-rgb.jpg');
-  mask.src = directory + stage.mask;
+  mask.src = directory + stage.mask + (task.value === 'lid' ? '?v=11' : '');
   const lidAlignment = task.value === 'lid' && stage.input.semantic.move.source === 'lid center';
   maskPhase.textContent = maskSummary(stage);
   maskLegend.textContent = task.value === 'lid'
-    ? (lidAlignment ? 'Magenta: lid disc · Amber: opening · Dots: alignment centers' : 'Magenta: lid knob · Amber: opening')
+    ? (lidAlignment ? 'Magenta: lid disc · Amber: opening rim · Crosses: alignment centers' : 'Magenta: lid knob · Amber: opening rim')
     : 'Green: moving part · Blue: receptacle';
   if (ragSupportLink) {
     let entry;
@@ -147,8 +147,10 @@ async function loadTask() {
     loadingTrajectory ??= import('./trajectory-view.js?v=4')
       .then(({ createTrajectoryView }) => createTrajectoryView(trajectoryHost))
       .catch(() => null);
-    const capturePrefix = task.value === 'lid' ? 'opening-' : '';
-    const responses = await Promise.all([fetch(dir + capturePrefix + 'run.json'), fetch(dir + capturePrefix + 'motion.json')]);
+    const lid = task.value === 'lid';
+    const capturePrefix = lid ? 'opening-' : '';
+    const runFile = lid ? 'opening-run.json?v=11' : 'run.json';
+    const responses = await Promise.all([fetch(dir + runFile), fetch(dir + capturePrefix + 'motion.json')]);
     if (responses.some(response => !response.ok)) throw new Error('The simulation recording could not be loaded.');
     const [data, captured, viewport] = await Promise.all([...responses.map(response => response.json()), loadingTrajectory]);
     if (id !== loadId) return;
