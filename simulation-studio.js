@@ -37,7 +37,7 @@ const history = new Map();
 function maskSummary(stage) {
   const [movingPixels, targetPixels] = stage.mask_pixels;
   if (task.value === 'pour' && stage.input.semantic.move.source === 'cup spout' && !movingPixels) {
-    return 'Cup spout occluded in this camera · See the spout axis in the 3D view';
+    return 'Cup spout hidden in this camera · See its axis in the 3D view';
   }
   if (task.value !== 'lid') return `${movingPixels} moving-part px · ${targetPixels} receptacle px`;
   return targetPixels ? `${targetPixels} visible rim px · MuJoCo geometry` : 'Rim occluded by the lid';
@@ -54,8 +54,10 @@ function showStage(index, executed = false, solved) {
   const lidAlignment = task.value === 'lid' && stage.input.semantic.move.source === 'lid center';
   maskPhase.textContent = maskSummary(stage);
   const pour = task.value === 'pour';
+  const [movingPixels, targetPixels] = stage.mask_pixels;
+  const cupPart = index < 3 ? 'cup handle' : 'cup spout';
   maskLegend.textContent = pour
-    ? (index < 3 ? 'Magenta: cup handle · Cyan: bowl rim' : 'Magenta: cup spout · Cyan: bowl rim')
+    ? [movingPixels && `Magenta: ${cupPart}`, targetPixels && 'Cyan: bowl rim'].filter(Boolean).join(' · ')
     : task.value === 'lid'
     ? (lidAlignment ? 'Magenta: lid disc · Amber: opening rim · Crosses: alignment centers' : 'Magenta: lid knob · Amber: opening rim')
     : 'Green: moving part · Blue: receptacle';
@@ -75,7 +77,7 @@ function showStage(index, executed = false, solved) {
         img1: 'support-cup-spout-paper-1.png',
         img2: 'support-cup-spout-paper-2.png',
         label: 'RAG support bank · “the spout of the cup” ↑',
-        sub: 'Cup-spout support RGB and masks',
+        sub: 'Cup-spout reference RGB and masks from separate images',
       };
     } else if (task.value === 'lid') {
       entry = {
