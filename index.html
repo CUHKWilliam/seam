@@ -6,8 +6,8 @@
 <meta name="description" content="SEAM, a compositional intermediate representation and retrieval-based part segmentation for VLM-based robot manipulation. CVPR 2026.">
 <title>SEAM · Rethinking Intermediate Representation</title>
 <link rel="stylesheet" href="style.css?v=12">
-<script type="module" src="studio.js?v=17"></script>
-<script type="module" src="simulation-studio.js?v=17"></script>
+<script type="module" src="studio.js?v=18"></script>
+<script type="module" src="simulation-studio.js?v=18"></script>
 </head>
 <body>
 <header class="bar">
@@ -67,7 +67,7 @@
             <li data-rule="offset"><code>pt + vec → pt</code><span>apply a target offset</span></li>
             <li data-rule="parallel"><code>parallel_cost(vec, vec) → cost</code><span>align two part axes</span></li>
             <li data-rule="move"><code>move_cost(pt, pt) → cost</code><span>translate part to target point</span></li>
-            <li data-rule="rotate"><code>rotation error → cost</code><span>compare the current cloud with the reference body rotated about the reference part’s centroid and axis</span></li>
+            <li data-rule="rotate"><code>rotate_cost(body_part, axis_part, angle_deg) → cost</code><span>score rotation of the body around the named part’s axis</span></li>
             <li data-rule="gripper"><code>gripper_open() / gripper_close()</code><span>actuate end-effector</span></li>
           </ol>
         </div>
@@ -83,7 +83,7 @@
           </label>
         </div>
         <div class="vg-heading">Stage cost derivation</div>
-        <p><code>get_pc</code> and <code>get_centroid</code> denote the repository’s <code>get_point_cloud</code> and <code>centroid</code>. Rotation uses SciPy’s <code>Rotation</code>.</p>
+        <p><code>get_pc</code> and <code>get_centroid</code> denote the repository’s <code>get_point_cloud</code> and <code>centroid</code>.</p>
         <p id="assembly-status" class="assembly-status"></p>
         <pre class="assembly-code"><code id="expression">cost = ⟨cost⟩</code></pre>
       </div>

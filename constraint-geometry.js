@@ -8,7 +8,7 @@ export function deriveStage(program) {
   const gripper = program.match(/\n(gripper_(open|close)\(\))$/);
   const steps = [];
   if (rotation) {
-    steps.push(['sum', [], '⟨cost⟩', '⟨move cost⟩\n\n⟨rotation residual⟩']);
+    steps.push(['sum', [], '⟨cost⟩', '⟨move cost⟩\ncost += ⟨rotation cost⟩']);
   }
   steps.push(['move', ['move_cost'], rotation ? '⟨move cost⟩' : '⟨cost⟩',
     'np.linalg.norm(\n    ⟨source coordinates⟩\n    - (⟨target coordinates⟩ + ⟨offset vector⟩)\n)']);
@@ -24,21 +24,10 @@ export function deriveStage(program) {
   if (rotation) {
     const [, body, spout, angle] = rotation;
     steps.push(
-      ['rotate', ['rotate_cost'], '⟨rotation residual⟩', [
-        'spout_ref = ⟨reference spout cloud⟩',
-        'pivot = ⟨pivot coordinates⟩',
-        'axis = ⟨axis components⟩',
-        'axis = axis * np.sign(axis[np.argmax(np.abs(axis))]) / np.linalg.norm(axis)',
-        'rotation = Rotation.from_rotvec(np.deg2rad(⟨angle⟩) * axis)',
-        'body_goal = rotation.apply(⟨reference body cloud⟩ - pivot) + pivot',
-        'cost += np.linalg.norm(⟨current body cloud⟩ - body_goal, axis=1).sum()',
-      ].join('\n')],
-      ['pc', ['get_pc'], '⟨reference spout cloud⟩', `get_pc(${spout}, -2)`],
-      ['centroid', ['get_centroid'], '⟨pivot coordinates⟩', 'get_centroid(spout_ref).point'],
-      ['axis', ['get_axis'], '⟨axis components⟩', 'get_axis(spout_ref).vector'],
+      ['rotate', ['rotate_cost'], '⟨rotation cost⟩', 'rotate_cost(⟨body part⟩, ⟨axis part⟩, ⟨angle⟩)'],
+      ['rotate', ['rotate_cost'], '⟨body part⟩', body],
+      ['rotate', ['rotate_cost'], '⟨axis part⟩', spout],
       ['rotate', ['rotate_cost'], '⟨angle⟩', angle],
-      ['pc', ['get_pc'], '⟨reference body cloud⟩', `get_pc(${body}, -2)`],
-      ['pc', ['get_pc'], '⟨current body cloud⟩', `get_pc(${body}, -1)`],
     );
   }
   if (gripper) {
