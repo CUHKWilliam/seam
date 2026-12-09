@@ -45,17 +45,17 @@ function showStage(index, executed = false, solved) {
       entry = {
         query: 'the handle of the cup',
         img1: 'support-cup-handle-1.jpg',
-        img2: 'support-cup-spout-1.jpg',
+        img2: 'support-cup-spout-paper-1.png',
         label: 'RAG support bank · “the handle of the cup” ↑',
         sub: 'Matched support pair for grasping the cup handle',
       };
     } else if (task.value === 'pour') {
       entry = {
-        query: 'the spout of the cup',
-        img1: 'support-cup-spout-1.jpg',
-        img2: 'support-cup-spout-2.jpg',
+        query: 'cup spout',
+        img1: 'support-cup-spout-paper-1.png',
+        img2: 'support-cup-spout-paper-2.png',
         label: 'RAG support bank · “the spout of the cup” ↑',
-        sub: 'Matched N-shot spout lip masks for pouring alignment',
+        sub: 'Cup-spout support RGB and masks',
       };
     } else if (task.value === 'lid') {
       entry = {
@@ -127,7 +127,7 @@ async function loadTask() {
   code.textContent = result.textContent = '';
   status.textContent = 'Loading simulation…';
   try {
-    loadingTrajectory ??= import('./trajectory-view.js')
+    loadingTrajectory ??= import('./trajectory-view.js?v=2')
       .then(({ createTrajectoryView }) => createTrajectoryView(trajectoryHost))
       .catch(() => null);
     const responses = await Promise.all([fetch(dir + 'run.json'), fetch(dir + 'motion.json')]);

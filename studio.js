@@ -126,9 +126,8 @@ const SUPPORT_BANK = [
     aliases: ['cup spout', 'spout of cup', 'cup pouring lip'],
     totalShots: 10,
     shots: [
-      { img: 'support-cup-spout-1.jpg', caption: 'Shot 1 · spout lip (opposite handle)' },
-      { img: 'support-cup-spout-2.jpg', caption: 'Shot 2 · spout lip on mug' },
-      { img: 'support-cup-spout-3.jpg', caption: 'Shot 3 · spout lip (flipped view)' },
+      { img: 'support-cup-spout-paper-1.png', caption: 'Support 1 · RGB and binary mask' },
+      { img: 'support-cup-spout-paper-2.png', caption: 'Support 2 · RGB and binary mask' },
     ],
   },
   {
@@ -213,7 +212,7 @@ function scoreEntry(query, entry) {
 
 const partQuery = document.querySelector('#part-query');
 const partMatch = document.querySelector('#part-match');
-const ragButton = document.querySelector('#play-rag');
+const ragOutput = document.querySelector('#rag-output');
 const ragRanks = document.querySelector('#rag-ranks');
 const ragPair = document.querySelector('#rag-pair');
 const bankMeta = document.querySelector('#support-bank-meta');
@@ -230,7 +229,8 @@ async function playRetrieval(animate = true) {
   const id = ++retrievalId;
   const query = partQuery.value;
   ragRanks.replaceChildren();
-  if (animate) ragPair.style.opacity = '.28';
+  ragPair.replaceChildren();
+  ragOutput.hidden = true;
   partMatch.textContent = `Query desc · “${query}”`;
   if (animate) await pause(240);
   if (id !== retrievalId) return;
@@ -259,7 +259,10 @@ async function playRetrieval(animate = true) {
 
   const winner = scored[0];
   partMatch.textContent = `Matched bank entry “${winner.entry.key}” (alias “${winner.alias}”, edit dist ${winner.dist})`;
-  bankMeta.textContent = `Showing ${winner.entry.shots.length} of ${winner.entry.totalShots} support pairs in database/${winner.entry.key}/ (green = binary support mask)`;
+  const shotCount = `Showing ${winner.entry.shots.length} of ${winner.entry.totalShots} support images`;
+  bankMeta.textContent = winner.entry.key === 'cup spout'
+    ? `${shotCount} · RGB and binary mask examples from the appendix`
+    : `${shotCount} · Green shows the binary support mask`;
 
   ragPair.replaceChildren();
   for (const shot of winner.entry.shots) {
@@ -267,7 +270,7 @@ async function playRetrieval(animate = true) {
     fig.className = 'paper-panel';
     const img = document.createElement('img');
     img.src = shot.img;
-    img.alt = `${winner.entry.key} support image with binary mask overlay`;
+    img.alt = `${winner.entry.key} support RGB and binary mask`;
     const cap = document.createElement('figcaption');
     cap.textContent = shot.caption;
     fig.append(img, cap);
@@ -275,12 +278,18 @@ async function playRetrieval(animate = true) {
   }
   await Promise.all(Array.from(ragPair.querySelectorAll('img')).map(img => img.decode().catch(() => {})));
   if (id !== retrievalId) return;
-  ragPair.style.opacity = '';
-  if (animate && !motion.matches) ragPair.animate([{ opacity: .28 }, { opacity: 1 }], 320);
+  if (animate && !motion.matches) {
+    ragPair.animate([{ opacity: .28 }, { opacity: 1 }], 320);
+    await pause(750);
+    if (id !== retrievalId) return;
+  }
+  if (winner.entry.key === 'cup spout') {
+    ragOutput.hidden = false;
+    if (animate && !motion.matches) ragOutput.animate([{ opacity: 0 }, { opacity: 1 }], 360);
+  }
 }
 
 partQuery.addEventListener('change', () => void playRetrieval(true));
-ragButton.addEventListener('click', () => void playRetrieval(true));
 ragSupportLink?.addEventListener('click', event => {
   event.preventDefault();
   const desired = ragSupportLink.dataset.query;
@@ -291,4 +300,9 @@ ragSupportLink?.addEventListener('click', event => {
   void playRetrieval(true);
 });
 
-void playRetrieval(false);
+const retrievalObserver = new IntersectionObserver(([entry]) => {
+  if (!entry.isIntersecting) return;
+  retrievalObserver.disconnect();
+  if (retrievalId === 0) void playRetrieval(true);
+});
+retrievalObserver.observe(partQuery);

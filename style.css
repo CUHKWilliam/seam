@@ -149,3 +149,8 @@ footer.wrap{display:flex;gap:1.25rem;border-top:1px solid var(--border);padding-
 @keyframes assembly-replace{from{opacity:.25}to{opacity:1}}
 .vg-compare{margin:0;padding:.65rem .75rem;border-radius:.45rem;background:var(--paper);border:1px solid var(--border);font-size:.83rem;color:var(--muted)}
 @media(max-width:780px){.pipeline-card{grid-template-columns:1fr}}
+
+#pipeline-rag h4{margin:.65rem 0 .2rem;font-size:1rem}
+.rag-output{border-top:1px solid var(--border);margin-top:.75rem;padding-top:.4rem}
+.rag-output p{font-size:.9rem;color:var(--muted)}
+.rag-output .paper-panel{max-width:25rem}

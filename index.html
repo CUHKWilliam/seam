@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SEAM, a compositional intermediate representation and retrieval-based part segmentation for VLM-based robot manipulation. CVPR 2026.">
 <title>SEAM · Rethinking Intermediate Representation</title>
-<link rel="stylesheet" href="style.css?v=6">
-<script type="module" src="studio.js?v=6"></script>
-<script type="module" src="simulation-studio.js?v=5"></script>
+<link rel="stylesheet" href="style.css?v=7">
+<script type="module" src="studio.js?v=7"></script>
+<script type="module" src="simulation-studio.js?v=7"></script>
 </head>
 <body>
 <header class="bar">
@@ -89,31 +89,33 @@
     <article class="pipeline-card" id="pipeline-rag">
       <div class="pipeline-copy">
         <p class="label">Pipeline Step 2 · RAG Part Segmentation</p>
-        <h3>Support Bank &amp; Levenshtein Retrieval</h3>
-        <ol class="steps">
-          <li>Take the named part phrase <code>desc</code> from the SEAM stage constraint.</li>
-          <li>Score <code>desc</code> against every alias set <i>K</i><sub>i</sub> in the Support Bank <i>D</i> = {(<i>K</i><sub>i</sub>, <i>P</i><sub>i</sub>)} using Levenshtein edit distance and content-word overlap.</li>
-          <li>Retrieve the N-shot support pairs <i>P</i><sub>i</sub> = {(<i>I</i><sub>S</sub><sup>j</sup>, <i>M</i><sub>S</sub><sup>j</sup>)} and transfer their masks onto the query image with DCAMA.</li>
-        </ol>
-        <label class="query-label" for="part-query">Part phrase from SEAM constraint</label>
+        <h3>From a part phrase to a query mask</h3>
+        <label class="query-label" for="part-query">1 · Part phrase from the stage constraint</label>
         <select id="part-query" class="light-select">
-          <option value="the spout of the cup">the spout of the cup</option>
+          <option value="cup spout">cup spout</option>
           <option value="the handle of the cup">the handle of the cup</option>
           <option value="the body of the bowl">the body of the bowl</option>
           <option value="the bottom of the cup">the bottom of the cup</option>
         </select>
-        <div class="process-action"><p id="part-match" role="status">Ready to retrieve from Support Bank.</p><button id="play-rag" type="button" class="light-button">Run bank retrieval</button></div>
+        <h4>2 · Retrieve from the support bank</h4>
+        <p id="part-match" role="status"></p>
         <ol id="rag-ranks" class="rag-ranks light-ranks" aria-label="Support Bank retrieval scores"></ol>
         <a class="pipeline-link" href="https://github.com/CUHKWilliam/SEAM-release/blob/main/seam/perception.py">SupportRetriever source</a>
       </div>
       <div class="segmentation-evidence">
-        <div class="support-bank-header"><strong>Retrieved N-shot support pairs (RGB + mask overlay)</strong><small id="support-bank-meta">Green overlay highlights the binary support mask on each support image</small></div>
-        <div class="support-strip" id="rag-pair">
-          <figure class="paper-panel"><img id="support-shot-1" loading="lazy" src="support-cup-spout-1.jpg" alt="Support shot 1 with mask overlay"><figcaption>Shot 1 · I_S¹ + M_S¹</figcaption></figure>
-          <figure class="paper-panel"><img id="support-shot-2" loading="lazy" src="support-cup-spout-2.jpg" alt="Support shot 2 with mask overlay"><figcaption>Shot 2 · I_S² + M_S²</figcaption></figure>
-          <figure class="paper-panel"><img id="support-shot-3" loading="lazy" src="support-cup-spout-3.jpg" alt="Support shot 3 with mask overlay"><figcaption>Shot 3 · I_S³ + M_S³</figcaption></figure>
+        <div class="support-bank-header">
+          <strong>Retrieved support pairs</strong>
+          <small id="support-bank-meta">Each example pairs a support RGB image with its part mask.</small>
         </div>
-        <figure class="paper-panel"><img loading="lazy" src="segm_case_study.png" alt="Teapot opening localization and resulting lid placement for SEAM and comparison methods"><figcaption>Few-shot matcher transfer (DCAMA) from retrieved support masks to the query scene.</figcaption></figure>
+        <div class="support-strip" id="rag-pair"></div>
+        <div class="rag-output" id="rag-output" hidden>
+          <h4>3 · Segment the part in the query image</h4>
+          <p>DCAMA uses the support images and their masks to locate the requested part in the query scene.</p>
+          <figure class="paper-panel">
+            <img loading="lazy" src="query-cup-spout-seam.png" alt="SEAM query result with the cup's pouring edge highlighted in red">
+            <figcaption>Query RGB with SEAM's predicted cup-spout mask · Fig. 3</figcaption>
+          </figure>
+        </div>
       </div>
     </article>
   </div>
@@ -123,7 +125,7 @@
 
 <section class="studio-band section" id="studio">
 <div class="wrap">
-  <p class="label">Interactive Studio · Simulation</p><h2>Explore SEAM on the UR5</h2>
+  <p class="label">Interactive Studio · Simulation</p><h2>Explore SEAM on the UR5e</h2>
   <p class="subtle">Select a task and press Run task to watch the SEAM constraint program, part segmentation, live solver optimization, and measured MuJoCo execution.</p>
   <div class="studio">
     <section class="simulation-panel">
@@ -158,8 +160,8 @@
           <p>Green shows the moving part. Blue shows the receptacle.</p>
           <a class="rag-support-link" id="rag-support-link" href="#pipeline-rag">
             <div class="rag-support-thumbs">
-              <img id="sim-support-1" src="support-cup-spout-1.jpg" alt="Retrieved support shot 1">
-              <img id="sim-support-2" src="support-cup-spout-2.jpg" alt="Retrieved support shot 2">
+              <img id="sim-support-1" src="support-cup-spout-paper-1.png" alt="Retrieved support shot 1">
+              <img id="sim-support-2" src="support-cup-spout-paper-2.png" alt="Retrieved support shot 2">
             </div>
             <div class="rag-support-copy">
               <strong id="rag-support-label">Inspect RAG Support Bank ↑</strong>

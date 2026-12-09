@@ -83,7 +83,54 @@ function updateLine(node, samples) {
   node.geometry = new THREE.BufferGeometry().setFromPoints(samples.map(p => new THREE.Vector3().fromArray(p)));
 }
 
-export function createTrajectoryView(host) {
+async function loadRobotModel() {
+  const response = await fetch(new URL('./ur5e-meshes.json', import.meta.url));
+  if (!response.ok) throw new Error('UR5e visual meshes could not be loaded.');
+  const parts = await response.json();
+  const links = Array.from({ length: 7 }, () => new THREE.Group());
+  for (const part of parts) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(
+      part.vertices.map(value => value * .003), 3));
+    geometry.setIndex(part.triangles);
+    geometry.computeVertexNormals();
+    const paint = new THREE.MeshStandardMaterial({
+      color: new THREE.Color().setRGB(...part.color, THREE.SRGBColorSpace),
+      metalness: .22,
+      roughness: .42,
+    });
+    links[part.link].add(new THREE.Mesh(geometry, paint));
+  }
+  return links;
+}
+
+function measuredRobotPose(meshes, points) {
+  // Recover link axes from the measured MuJoCo body origins and UR5e MJCF offsets.
+  const delta = (from, to) => new THREE.Vector3().subVectors(points[to], points[from]);
+  const shoulderY = delta(1, 2).normalize();
+  const upperZ = delta(2, 3).addScaledVector(shoulderY, .131).normalize();
+  const wristZ = delta(5, 6).normalize();
+  const toolY = delta(6, 7).normalize();
+  const axes = [
+    [new THREE.Vector3(0, 1, 0), up],
+    [shoulderY, up],
+    [shoulderY, upperZ],
+    [shoulderY, delta(3, 4).normalize()],
+    [delta(4, 5).normalize(), wristZ],
+    [toolY, wristZ],
+    [toolY, wristZ],
+  ];
+  const matrix = new THREE.Matrix4();
+  for (let i = 0; i < meshes.length; i++) {
+    const [y, z] = axes[i];
+    const x = new THREE.Vector3().crossVectors(y, z).normalize();
+    matrix.makeBasis(x, y, new THREE.Vector3().crossVectors(x, y).normalize());
+    meshes[i].position.copy(points[i]);
+    meshes[i].quaternion.setFromRotationMatrix(matrix);
+  }
+}
+
+export async function createTrajectoryView(host) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
   renderer.setClearColor(0x0b131b);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
@@ -115,7 +162,14 @@ export function createTrajectoryView(host) {
   const linkPaint = material(colors.robot);
   const joints = Array.from({length: 8}, () => new THREE.Mesh(jointGeo, jointPaint));
   const links = Array.from({length: 7}, () => new THREE.Mesh(linkGeo, linkPaint));
-  scene.add(...joints, ...links);
+  const robotModel = await loadRobotModel().catch(() => null);
+  if (robotModel) {
+    scene.add(...robotModel);
+    host.dataset.robotModel = 'ur5e-visual-meshes';
+  } else {
+    scene.add(...joints, ...links);
+    host.dataset.robotModel = 'simplified';
+  }
   const actual = gripper(colors.robot);
   const trial = gripper(colors.candidate, .54);
   const goal = gripper(colors.goal, .38);
@@ -146,7 +200,8 @@ export function createTrajectoryView(host) {
 
   function updateRobot(frame) {
     frame.links.forEach((p, index) => joints[index].position.fromArray(p));
-    links.forEach((node, index) => {
+    if (robotModel) measuredRobotPose(robotModel, joints.map(node => node.position));
+    else links.forEach((node, index) => {
       const a = joints[index].position;
       const b = joints[index + 1].position;
       direction.subVectors(b, a);
