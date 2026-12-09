@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SEAM, a compositional intermediate representation and retrieval-based part segmentation for VLM-based robot manipulation. CVPR 2026.">
 <title>SEAM · Rethinking Intermediate Representation</title>
-<link rel="stylesheet" href="style.css?v=5">
-<script type="module" src="studio.js?v=5"></script>
+<link rel="stylesheet" href="style.css?v=6">
+<script type="module" src="studio.js?v=6"></script>
 <script type="module" src="simulation-studio.js?v=5"></script>
 </head>
 <body>
@@ -73,17 +73,15 @@
         <div class="assembly-toolbar">
           <label class="query-label" for="assembly-task">Task derivation
             <select id="assembly-task" class="light-select">
-              <option value="pen">Pen insertion</option>
-              <option value="lid">Fit pot lid</option>
-              <option value="pour">Pour into bowl</option>
+              <option value="pour">Pour into bowl · Tilt</option>
+              <option value="lid">Fit pot lid · Seat and release</option>
+              <option value="basket">Place in basket · Lower and release</option>
             </select>
           </label>
-          <button id="play-assembly" type="button" class="light-button">Play assembly</button>
         </div>
-        <p id="assembly-status" class="assembly-status" role="status">Step through how <i>V</i> assembles via <i>G</i>.</p>
-        <ol id="derivation-steps" class="derivation-steps" aria-label="Grammar derivation trace"></ol>
-        <div class="vg-heading">Assembled SEAM Stage Program</div>
-        <pre class="assembly-code"><code id="expression"></code></pre>
+        <div class="vg-heading">Stage cost derivation</div>
+        <p id="assembly-status" class="assembly-status"></p>
+        <pre class="assembly-code"><code id="expression">cost = ⟨cost⟩</code></pre>
         <p class="vg-compare"><strong>Why CFG?</strong> High-level APIs (Instruct2Act) require 20+ task-specific skills; low-level keypoints (ReKep / OmniManip) lack semantic structure. SEAM composes 11 typed primitives across all tasks.</p>
       </div>
     </article>

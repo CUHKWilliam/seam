@@ -143,10 +143,9 @@ footer.wrap{display:flex;gap:1.25rem;border-top:1px solid var(--border);padding-
 .assembly-stage{display:grid;gap:.65rem;align-content:start}
 .assembly-toolbar{display:flex;justify-content:space-between;align-items:flex-end;gap:.6rem;flex-wrap:wrap}
 .assembly-toolbar .query-label{display:flex;align-items:center;gap:.55rem;margin:0}
-.assembly-toolbar button{border-radius:.38rem;padding:.4rem .75rem;font-size:.86rem}
 .assembly-status{margin:0;font-size:.88rem;color:var(--green);font-weight:650}
-.derivation-steps{margin:0;padding-left:1.2rem;display:grid;gap:.32rem;font-size:.82rem;color:var(--muted)}
-.derivation-steps li.current code{color:var(--green);font-weight:700}
-.assembly-code{margin:0;font-size:.84rem;min-height:8.5rem}
+.assembly-code{margin:0;font-size:.84rem;min-height:12rem}
+.assembly-replacement{background:#ccebd9;color:#183d30;animation:assembly-replace .35s ease-out}
+@keyframes assembly-replace{from{opacity:.25}to{opacity:1}}
 .vg-compare{margin:0;padding:.65rem .75rem;border-radius:.45rem;background:var(--paper);border:1px solid var(--border);font-size:.83rem;color:var(--muted)}
 @media(max-width:780px){.pipeline-card{grid-template-columns:1fr}}

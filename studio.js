@@ -23,151 +23,101 @@ recording.addEventListener('error', () => {
   recordingStatus.textContent = 'The recording could not be loaded.';
 });
 
-const ASSEMBLY_PROGRAMS = {
-  pen: [
-    {
-      rule: 'sum',
-      vocab: [],
-      note: 'Expand stage goal into orientation + placement costs',
-      expr: 'cost = <align_cost> + <place_cost>',
-      code: '# Rule: cost -> cost + cost\ncost = (\n    <align_cost>\n    + <place_cost>\n)',
-    },
-    {
-      rule: 'axis',
-      vocab: ['get_axis'],
-      note: 'Extract typed direction vectors from pen and penholder',
-      expr: 'get_axis("pen") -> vec,  get_axis("penholder") -> vec',
-      code: 'v_pen = get_axis("pen")            # -> Vector\nv_holder = get_axis("penholder")   # -> Vector',
-    },
-    {
-      rule: 'parallel',
-      vocab: ['parallel_cost', 'get_axis'],
-      note: 'Compose orientation cost from the two vectors',
-      expr: 'parallel_cost(vec, vec) -> cost',
-      code: 'cost = (\n    parallel_cost(get_axis("pen"), get_axis("penholder"))\n    + <place_cost>\n)',
-    },
-    {
-      rule: 'centroid',
-      vocab: ['get_centroid'],
-      note: 'Query 3D centroids of pen tip and holder opening',
-      expr: 'get_centroid("pen") -> pt,  get_centroid("penholder") -> pt',
-      code: 'cost = (\n    parallel_cost(get_axis("pen"), get_axis("penholder"))\n    + move_cost(get_centroid("pen"), get_centroid("penholder") + <offset>)\n)',
-    },
-    {
-      rule: 'move',
-      vocab: ['move_cost', 'get_centroid', 'parallel_cost', 'get_axis'],
-      note: 'Apply clearance offset (pt -> pt + offset) and bind move_cost',
-      expr: 'move_cost(pt, pt + offset) -> cost',
-      code: 'cost = (\n    parallel_cost(get_axis("pen"), get_axis("penholder"))\n    + move_cost(\n        get_centroid("pen"),\n        get_centroid("penholder") + [0, 0, 0.08]\n    )\n)',
-    },
-  ],
-  lid: [
-    {
-      rule: 'sum',
-      vocab: [],
-      note: 'Expand lid placement into upright alignment + seating + release',
-      expr: 'cost = <align_cost> + <seat_cost> + <release>',
-      code: '# Rule: cost -> cost + cost\ncost = <align_cost> + <seat_cost> + <release>',
-    },
-    {
-      rule: 'parallel',
-      vocab: ['parallel_cost', 'get_axis'],
-      note: 'Align lid normal axis with pot opening axis',
-      expr: 'parallel_cost(get_axis("lid"), get_axis("pot opening")) -> cost',
-      code: 'cost = (\n    parallel_cost(get_axis("lid"), get_axis("pot opening"))\n    + <seat_cost>\n)',
-    },
-    {
-      rule: 'move',
-      vocab: ['move_cost', 'get_centroid'],
-      note: 'Translate lid center directly onto pot opening centroid',
-      expr: 'move_cost(get_centroid("lid"), get_centroid("pot opening") + [0, 0, 0.007])',
-      code: 'cost = (\n    parallel_cost(get_axis("lid"), get_axis("pot opening"))\n    + move_cost(\n        get_centroid("lid"),\n        get_centroid("pot opening") + [0, 0, 0.007]\n    )\n)',
-    },
-    {
-      rule: 'gripper',
-      vocab: ['gripper_open', 'move_cost', 'parallel_cost', 'get_axis', 'get_centroid'],
-      note: 'Append gripper_open() once the lid is seated',
-      expr: 'cost + gripper_open()',
-      code: 'cost = (\n    parallel_cost(get_axis("lid"), get_axis("pot opening"))\n    + move_cost(\n        get_centroid("lid"),\n        get_centroid("pot opening") + [0, 0, 0.007]\n    )\n    + gripper_open()\n)',
-    },
-  ],
-  pour: [
-    {
-      rule: 'sum',
-      vocab: [],
-      note: 'Expand pouring stage into spout positioning + cup tilt',
-      expr: 'cost = <position_cost> + <tilt_cost>',
-      code: '# Rule: cost -> cost + cost\ncost = <position_cost> + <tilt_cost>',
-    },
-    {
-      rule: 'offset',
-      vocab: ['get_centroid'],
-      note: 'Compute target point 18.5 cm above the bowl center',
-      expr: 'get_centroid("bowl center") + [-0.032, 0, 0.185] -> pt',
-      code: 'target = get_centroid("bowl center") + [-0.032, 0, 0.185]',
-    },
-    {
-      rule: 'move',
-      vocab: ['move_cost', 'get_centroid'],
-      note: 'Keep cup spout positioned over the bowl opening',
-      expr: 'move_cost(get_centroid("cup spout"), target) -> cost',
-      code: 'cost = (\n    move_cost(\n        get_centroid("cup spout"),\n        get_centroid("bowl center") + [-0.032, 0, 0.185]\n    )\n    + <tilt_cost>\n)',
-    },
-    {
-      rule: 'rotate',
-      vocab: ['rotate_cost', 'move_cost', 'get_centroid'],
-      note: 'Compose rotate_cost around the Y pouring axis (105 deg)',
-      expr: 'rotate_cost("cup", [0, 1, 0], 105) -> cost',
-      code: 'cost = (\n    move_cost(\n        get_centroid("cup spout"),\n        get_centroid("bowl center") + [-0.032, 0, 0.185]\n    )\n    + rotate_cost("cup", [0, 1, 0], 105)\n)',
-    },
-  ],
+const STAGE_PROGRAMS = {
+  "pour": "cost = move_cost(\n    'cup center', 'bowl center',\n    relative_pos=[-0.0996, -0.0130, 0.1277],\n)\ncost += rotate_cost('cup center', 'scene Y axis', 105)",
+  "lid": "cost = move_cost(\n    'lid center', 'pot opening',\n    relative_pos=[0.0000, -0.0000, 0.0120],\n)\ngripper_open()",
+  "basket": "cost = move_cost(\n    'object center', 'basket opening',\n    relative_pos=[0.0000, 0.0000, -0.0311],\n)\ngripper_open()"
 };
 
+const assembly = document.querySelector('#pipeline-representation');
 const assemblyTask = document.querySelector('#assembly-task');
-const playAssemblyBtn = document.querySelector('#play-assembly');
 const assemblyStatus = document.querySelector('#assembly-status');
-const derivationSteps = document.querySelector('#derivation-steps');
 const expressionEl = document.querySelector('#expression');
-const vocabChips = document.querySelectorAll('#vocab-chips [data-vocab]');
-const grammarRows = document.querySelectorAll('#grammar-rules [data-rule]');
-let assemblyId = 0;
+const vocabChips = assembly.querySelectorAll('[data-vocab]');
+const grammarRows = assembly.querySelectorAll('[data-rule]');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let assemblyTimer;
+let assemblyVisible = false;
 
-function highlightVG(activeVocab, activeRule) {
-  const activeSet = new Set(activeVocab);
-  for (const chip of vocabChips) {
-    chip.classList.toggle('is-active', activeSet.has(chip.dataset.vocab));
+function deriveStage(program) {
+  const [, source, target, offset] = program.match(/move_cost\(\s*('[^']+'), ('[^']+'),\s*relative_pos=(\[[^\]]+\])/);
+  const rotation = program.match(/rotate_cost\(('[^']+'), ('[^']+'), (\d+)\)/);
+  const steps = [];
+  if (rotation) {
+    steps.push(['sum', [], '⟨cost⟩', '⟨move cost⟩\ncost += ⟨rotation cost⟩']);
   }
-  for (const row of grammarRows) {
-    row.classList.toggle('is-active', row.dataset.rule === activeRule);
+  steps.push(
+    ['move', ['move_cost'], rotation ? '⟨move cost⟩' : '⟨cost⟩',
+      'move_cost(\n    ⟨source⟩, ⟨target⟩,\n    relative_pos=⟨offset⟩,\n)'],
+    ['move', ['move_cost'], '⟨source⟩', source],
+    ['move', ['move_cost'], '⟨target⟩', target],
+    ['offset', [], '⟨offset⟩', offset],
+  );
+  if (rotation) {
+    steps.push(
+      ['rotate', ['rotate_cost'], '⟨rotation cost⟩', 'rotate_cost(⟨part⟩, ⟨axis⟩, ⟨angle⟩)'],
+      ['rotate', ['rotate_cost'], '⟨part⟩', rotation[1]],
+      ['rotate', ['rotate_cost'], '⟨axis⟩', rotation[2]],
+      ['rotate', ['rotate_cost'], '⟨angle⟩', rotation[3]],
+    );
+  } else {
+    steps.push(['gripper', ['gripper_open'], '', '\ngripper_open()']);
+  }
+  return steps;
+}
+
+function renderAssembly(status, before, changed = '', after = '', rule = '', vocab = []) {
+  assemblyStatus.textContent = status;
+  for (const chip of vocabChips) chip.classList.toggle('is-active', vocab.includes(chip.dataset.vocab));
+  for (const row of grammarRows) row.classList.toggle('is-active', row.dataset.rule === rule);
+  expressionEl.replaceChildren(before);
+  if (changed) {
+    const mark = document.createElement('mark');
+    mark.className = 'assembly-replacement';
+    mark.textContent = changed;
+    expressionEl.append(mark, after);
   }
 }
 
-async function playAssembly(animate = true) {
-  const id = ++assemblyId;
-  const steps = ASSEMBLY_PROGRAMS[assemblyTask.value];
-  derivationSteps.replaceChildren();
-  for (let i = 0; i < steps.length; i++) {
-    const s = steps[i];
-    highlightVG(s.vocab, s.rule);
-    assemblyStatus.textContent = `Step ${i + 1}/${steps.length} · ${s.note}`;
-    expressionEl.textContent = s.code;
-    const li = document.createElement('li');
-    li.innerHTML = `<code>${s.expr.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code>`;
-    derivationSteps.append(li);
-    for (const prev of derivationSteps.children) prev.classList.remove('current');
-    li.classList.add('current');
-    if (animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      li.animate([{ opacity: 0, transform: 'translateX(-6px)' }, { opacity: 1, transform: 'translateX(0)' }], 240);
-      await new Promise(r => setTimeout(r, 780));
-      if (id !== assemblyId) return;
+function startAssembly() {
+  clearTimeout(assemblyTimer);
+  const program = STAGE_PROGRAMS[assemblyTask.value];
+  if (reducedMotion.matches) {
+    renderAssembly('Complete stage program', program);
+    return;
+  }
+  let expression = 'cost = ⟨cost⟩';
+  renderAssembly('Start with the stage cost rule', expression);
+  if (!assemblyVisible) return;
+  const steps = deriveStage(program);
+  let index = 0;
+
+  function advance() {
+    if (index === steps.length) {
+      renderAssembly('Complete stage program', expression);
+      assemblyTimer = setTimeout(startAssembly, 4300);
+      return;
     }
+    const [rule, vocab, from, to] = steps[index++];
+    const at = from ? expression.indexOf(from) : expression.length;
+    const before = expression.slice(0, at);
+    const after = expression.slice(at + from.length);
+    const status = from ? from + ' → ' + to.trim().split('\n')[0] : 'Release after solving the cost';
+    renderAssembly(status, before, to, after, rule, vocab);
+    expression = before + to + after;
+    assemblyTimer = setTimeout(advance, 1050);
   }
-  assemblyStatus.textContent = `Assembled valid SEAM program (${steps.length} grammar steps).`;
+  assemblyTimer = setTimeout(advance, 950);
 }
 
-assemblyTask?.addEventListener('change', () => void playAssembly(true));
-playAssemblyBtn?.addEventListener('click', () => void playAssembly(true));
-void playAssembly(false);
+assemblyTask.addEventListener('change', startAssembly);
+reducedMotion.addEventListener('change', startAssembly);
+const assemblyObserver = new IntersectionObserver(([entry]) => {
+  assemblyVisible = entry.isIntersecting;
+  startAssembly();
+});
+assemblyObserver.observe(expressionEl);
+startAssembly();
 
 // SEAM RAG Support Bank D = {(K_i, P_i)} matching Section 3.4 & seam/perception.py
 const SUPPORT_BANK = [
