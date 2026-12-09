@@ -6,8 +6,8 @@
 <meta name="description" content="SEAM, a compositional intermediate representation and retrieval-based part segmentation for VLM-based robot manipulation. CVPR 2026.">
 <title>SEAM · Rethinking Intermediate Representation</title>
 <link rel="stylesheet" href="style.css?v=12">
-<script type="module" src="studio.js?v=14"></script>
-<script type="module" src="simulation-studio.js?v=14"></script>
+<script type="module" src="studio.js?v=15"></script>
+<script type="module" src="simulation-studio.js?v=15"></script>
 </head>
 <body>
 <header class="bar">
@@ -60,14 +60,14 @@
           <div class="vg-heading">Grammar <i>G</i> (Production Rules)</div>
           <ol class="grammar-rules" id="grammar-rules" aria-label="SEAM Grammar G">
             <li data-rule="sum"><code>cost → cost + cost</code><span>compose multiple stage costs</span></li>
-            <li data-rule="pc"><code>get_pc(part) → pc</code><span>read the named part point cloud</span></li>
+            <li data-rule="pc"><code>get_pc(part, t) → pc</code><span>read the part point cloud, current (−1) or reference (−2)</span></li>
             <li data-rule="axis"><code>get_axis(pc) → vec</code><span>extract the point cloud’s principal axis</span></li>
             <li data-rule="centroid"><code>get_centroid(pc) → pt</code><span>extract 3D part centroid</span></li>
             <li data-rule="gripper-point"><code>get_gripper_pos() → pt</code><span>read the current gripper point</span></li>
             <li data-rule="offset"><code>pt + vec → pt</code><span>apply a target offset</span></li>
             <li data-rule="parallel"><code>parallel_cost(vec, vec) → cost</code><span>align two part axes</span></li>
             <li data-rule="move"><code>move_cost(pt, pt) → cost</code><span>translate part to target point</span></li>
-            <li data-rule="rotate"><code>rotate_cost(obj_pc, axis_vec, θ) → cost</code><span>rotate the body point cloud about the part axis</span></li>
+            <li data-rule="rotate"><code>rotation error → cost</code><span>compare the current cloud with the reference body rotated about the reference part’s centroid and axis</span></li>
             <li data-rule="gripper"><code>gripper_open() / gripper_close()</code><span>actuate end-effector</span></li>
           </ol>
         </div>
@@ -83,6 +83,7 @@
           </label>
         </div>
         <div class="vg-heading">Stage cost derivation</div>
+        <p><code>get_pc</code> and <code>get_centroid</code> denote the repository’s <code>get_point_cloud</code> and <code>centroid</code>. Rotation uses SciPy’s <code>Rotation</code>.</p>
         <p id="assembly-status" class="assembly-status"></p>
         <pre class="assembly-code"><code id="expression">cost = ⟨cost⟩</code></pre>
       </div>
@@ -179,7 +180,7 @@
           </a>
         </figure>
         <section class="simulation-code"><h3>SEAM stage constraint</h3><pre><code id="simulation-code"></code></pre>
-          <small>Stage constraints in point-cloud notation. The simulation adapter binds parts to MuJoCo geometry. Offsets are in meters. The adapter also constrains the signed wrist frame.</small>
+          <small>Expanded geometric costs for the selected stage. The simulation adapter binds named parts to MuJoCo geometry and constrains the wrist frame. Offsets are in meters.</small>
           <a class="studio-link" href="https://github.com/CUHKWilliam/SEAM-release/blob/main/seam/vocabulary.py">Repository cost vocabulary</a>
           <h3 class="solver-result-title">Solver result</h3><pre id="simulation-result"></pre></section>
       </div>

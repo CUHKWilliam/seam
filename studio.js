@@ -1,4 +1,4 @@
-import { deriveStage, stageExpression, stageStart } from './constraint-geometry.js?v=14';
+import { deriveStage, stageExpression, stageStart } from './constraint-geometry.js?v=15';
 
 const recording = document.querySelector('#recording');
 const recordingStatus = document.querySelector('#recording-status');
