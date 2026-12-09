@@ -7,7 +7,7 @@
 <title>SEAM · Rethinking Intermediate Representation</title>
 <link rel="stylesheet" href="style.css?v=7">
 <script type="module" src="studio.js?v=9"></script>
-<script type="module" src="simulation-studio.js?v=9"></script>
+<script type="module" src="simulation-studio.js?v=10"></script>
 </head>
 <body>
 <header class="bar">
@@ -157,13 +157,13 @@
         </figure>
         <figure><figcaption>Simulation RGB</figcaption><video id="simulation-rgb" muted playsinline preload="metadata" aria-label="Measured MuJoCo execution"></video></figure>
         <figure>
-          <figcaption>Part segmentation · RAG grounding</figcaption>
+          <figcaption>Simulation part masks</figcaption>
           <div class="mask-process">
             <img id="simulation-mask-rgb" alt="RGB before this stage">
             <img id="simulation-mask" alt="MuJoCo part mask overlay">
           </div>
           <div class="process-action"><small id="mask-phase">MuJoCo geom IDs</small></div>
-          <p>Green shows the moving part. Blue shows the receptacle.</p>
+          <p id="mask-legend"></p>
           <a class="rag-support-link" id="rag-support-link" href="#pipeline-rag">
             <div class="rag-support-thumbs">
               <img id="sim-support-1" src="support-cup-spout-paper-1.png" alt="Retrieved support shot 1">

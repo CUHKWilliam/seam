@@ -186,6 +186,20 @@ export async function createTrajectoryView(host) {
   const candidates = line(colors.candidate);
   const measured = line(colors.measured);
   scene.add(actual.root, trial.root, goal.root, candidates, measured);
+  const centerMarker = new THREE.SphereGeometry(.008, 14, 10);
+  const lidCenter = new THREE.Mesh(centerMarker, new THREE.MeshBasicMaterial({ color: 0xff2984, depthTest: false }));
+  const openingCenter = new THREE.Mesh(centerMarker, new THREE.MeshBasicMaterial({ color: 0xffba00, depthTest: false }));
+  const centerLine = line(0xffffff);
+  centerLine.material.depthTest = false;
+  const centerPositions = new THREE.Float32BufferAttribute(new Float32Array(6), 3);
+  centerLine.geometry.setAttribute('position', centerPositions);
+  centerLine.frustumCulled = false;
+  centerLine.renderOrder = 2;
+  lidCenter.renderOrder = openingCenter.renderOrder = 3;
+  const alignmentGuide = new THREE.Group();
+  alignmentGuide.add(centerLine, lidCenter, openingCenter);
+  alignmentGuide.visible = false;
+  scene.add(alignmentGuide);
   for (const item of [trial.root, goal.root, candidates, measured]) item.visible = false;
   const particleGeo = new THREE.SphereGeometry(.0065, 10, 7);
   const particlePaint = material(0x409de9);
@@ -236,6 +250,14 @@ export async function createTrajectoryView(host) {
       node.position.fromArray(pose);
       node.quaternion.fromArray(pose, 3).normalize();
     }
+    if (alignmentGuide.visible) {
+      lidCenter.position.fromArray(frame.object);
+      const lid = lidCenter.position;
+      const opening = openingCenter.position;
+      centerPositions.setXYZ(0, lid.x, lid.y, lid.z);
+      centerPositions.setXYZ(1, opening.x, opening.y, opening.z);
+      centerPositions.needsUpdate = true;
+    }
     particles.forEach((node, index) => {
       const point = frame.particles[index];
       node.visible = Boolean(point);
@@ -244,6 +266,10 @@ export async function createTrajectoryView(host) {
   }
 
   return {
+    setAlignmentTarget(point) {
+      alignmentGuide.visible = Boolean(point);
+      if (point) openingCenter.position.fromArray(point);
+    },
     setTask(task, frame) {
       if (props) {
         const materials = new Set();

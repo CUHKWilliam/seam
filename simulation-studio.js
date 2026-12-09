@@ -5,6 +5,7 @@ const rgb = document.querySelector('#simulation-rgb');
 const mask = document.querySelector('#simulation-mask');
 const maskRGB = document.querySelector('#simulation-mask-rgb');
 const maskPhase = document.querySelector('#mask-phase');
+const maskLegend = document.querySelector('#mask-legend');
 const trajectoryHost = document.querySelector('#trajectory-view');
 const tracePhase = document.querySelector('#optimization-phase');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -30,6 +31,12 @@ let motionCapture;
 let maskAnimation;
 const history = new Map();
 
+function maskSummary(stage) {
+  const [movingPixels, targetPixels] = stage.mask_pixels;
+  if (task.value !== 'lid') return `${movingPixels} moving-part px · ${targetPixels} receptacle px`;
+  return targetPixels ? `${targetPixels} visible opening px · MuJoCo geometry` : 'Opening occluded by the lid';
+}
+
 function showStage(index, executed = false, solved) {
   activeStage = index;
   const stage = recording.stages[index];
@@ -38,7 +45,11 @@ function showStage(index, executed = false, solved) {
   }
   maskRGB.src = directory + stage.mask.replace('-mask.jpg', '-rgb.jpg');
   mask.src = directory + stage.mask;
-  maskPhase.textContent = `${stage.mask_pixels[0]} moving-part px · ${stage.mask_pixels[1]} receptacle px`;
+  const lidAlignment = task.value === 'lid' && stage.input.semantic.move.source === 'lid center';
+  maskPhase.textContent = maskSummary(stage);
+  maskLegend.textContent = task.value === 'lid'
+    ? (lidAlignment ? 'Magenta: lid disc · Amber: opening · Dots: alignment centers' : 'Magenta: lid knob · Amber: opening')
+    : 'Green: moving part · Blue: receptacle';
   if (ragSupportLink) {
     let entry;
     if (task.value === 'pour' && index < 3) {
@@ -80,7 +91,11 @@ function showStage(index, executed = false, solved) {
     ragSupportLabel.textContent = entry.label;
     if (ragSupportSub) ragSupportSub.textContent = entry.sub;
   }
-  if (!executed) trajectory?.showStage(motionCapture.frames[frameNumber(stage.start)]);
+  trajectory?.setAlignmentTarget(lidAlignment ? stage.input.semantic.move.target_xyz : null);
+  if (!executed) {
+    rgb.currentTime = stage.start;
+    trajectory?.showStage(motionCapture.frames[frameNumber(stage.start)]);
+  }
   if (history.has(index) && !executed) {
     const trace = history.get(index);
     drawTrace(trace, trace.length, stage.goal);
@@ -90,11 +105,13 @@ function showStage(index, executed = false, solved) {
   code.textContent = stage.program;
   const pose = (solved || stage).goal.slice(0, 3).map(value => value.toFixed(3));
   const residuals = (solved || stage).cost.map(value => value.toExponential(2));
+  const centerOffset = task.value === 'lid' ? recording.evidence.xy_error_m : null;
   result.textContent = [
     solved ? 'Live SciPy NextGoalSolver' : 'Captured SciPy NextGoalSolver',
     `Goal XYZ (m)  [${pose.join(', ')}]`,
     `Residuals      [${residuals.join(', ')}]`,
     executed ? `Measured tracking error  ${(stage.tracking_error * 1000).toFixed(1)} mm` : '',
+    lidAlignment && centerOffset != null ? `Final lid-to-opening XY offset  ${(centerOffset * 1000).toFixed(1)} mm (recorded)` : '',
   ].filter(Boolean).join('\n');
 }
 
@@ -127,10 +144,11 @@ async function loadTask() {
   code.textContent = result.textContent = '';
   status.textContent = 'Loading simulation…';
   try {
-    loadingTrajectory ??= import('./trajectory-view.js?v=3')
+    loadingTrajectory ??= import('./trajectory-view.js?v=4')
       .then(({ createTrajectoryView }) => createTrajectoryView(trajectoryHost))
       .catch(() => null);
-    const responses = await Promise.all([fetch(dir + 'run.json'), fetch(dir + 'motion.json')]);
+    const capturePrefix = task.value === 'lid' ? 'opening-' : '';
+    const responses = await Promise.all([fetch(dir + capturePrefix + 'run.json'), fetch(dir + capturePrefix + 'motion.json')]);
     if (responses.some(response => !response.ok)) throw new Error('The simulation recording could not be loaded.');
     const [data, captured, viewport] = await Promise.all([...responses.map(response => response.json()), loadingTrajectory]);
     if (id !== loadId) return;
@@ -165,7 +183,6 @@ async function animateMask() {
   maskAnimation?.cancel();
   const stage = recording.stages[activeStage];
   const id = playbackId;
-  const pixels = stage.mask_pixels;
   maskPhase.textContent = 'Reading MuJoCo geom IDs…';
   await Promise.all([maskRGB.decode(), mask.decode()]).catch(() => {});
   if (playbackId !== id) return;
@@ -177,7 +194,7 @@ async function animateMask() {
   maskAnimation = animation;
   await animation.finished.catch(() => {});
   if (maskAnimation === animation && playbackId === id) {
-    maskPhase.textContent = `${pixels[0]} moving-part px · ${pixels[1]} receptacle px`;
+    maskPhase.textContent = maskSummary(stage);
   }
 }
 
