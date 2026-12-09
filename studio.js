@@ -41,15 +41,103 @@ for (const button of costButtons) {
   });
 }
 
+// SEAM RAG Support Bank D = {(K_i, P_i)} matching Section 3.4 & seam/perception.py
+const SUPPORT_BANK = [
+  {
+    key: 'cup spout',
+    aliases: ['cup spout', 'spout of cup', 'cup pouring lip'],
+    totalShots: 10,
+    shots: [
+      { img: 'support-cup-spout-1.jpg', caption: 'Shot 1 · spout lip (opposite handle)' },
+      { img: 'support-cup-spout-2.jpg', caption: 'Shot 2 · spout lip on mug' },
+      { img: 'support-cup-spout-3.jpg', caption: 'Shot 3 · spout lip (flipped view)' },
+    ],
+  },
+  {
+    key: 'cup handle',
+    aliases: ['cup handle', 'handle of cup', 'mug handle'],
+    totalShots: 4,
+    shots: [
+      { img: 'support-cup-handle-1.jpg', caption: 'Shot 1 · cup handle mask' },
+    ],
+  },
+  {
+    key: 'bowl',
+    aliases: ['bowl', 'body of bowl', 'bowl opening'],
+    totalShots: 5,
+    shots: [
+      { img: 'support-bowl-1.jpg', caption: 'Shot 1 · bowl support mask' },
+      { img: 'support-bowl-2.jpg', caption: 'Shot 2 · bowl support mask' },
+    ],
+  },
+  {
+    key: 'cup bottom',
+    aliases: ['cup bottom', 'bottom of cup', 'cup base'],
+    totalShots: 11,
+    shots: [
+      { img: 'support-cup-bottom-1.jpg', caption: 'Shot 1 · cup bottom mask' },
+    ],
+  },
+  {
+    key: 'water bottle opening',
+    aliases: ['water bottle opening', 'bottle mouth', 'bottle rim'],
+    totalShots: 1,
+    shots: [],
+  },
+  {
+    key: 'plate',
+    aliases: ['plate', 'dish'],
+    totalShots: 1,
+    shots: [],
+  },
+];
+
+function levenshtein(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const curr = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr.push(Math.min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost));
+    }
+    prev = curr;
+  }
+  return prev[b.length];
+}
+
+function normalizePhrase(text) {
+  return text.toLowerCase().replace(/\b(the|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function scoreEntry(query, entry) {
+  const qNorm = normalizePhrase(query);
+  const qTokens = new Set(qNorm.split(' '));
+  let bestDist = Infinity;
+  let bestOverlap = -1;
+  let bestAlias = entry.key;
+  for (const alias of entry.aliases) {
+    const aNorm = normalizePhrase(alias);
+    const aTokens = aNorm.split(' ');
+    const overlap = aTokens.filter(t => qTokens.has(t)).length;
+    const dist = levenshtein(qNorm, aNorm);
+    if (overlap > bestOverlap || (overlap === bestOverlap && dist < bestDist)) {
+      bestOverlap = overlap;
+      bestDist = dist;
+      bestAlias = alias;
+    }
+  }
+  return { entry, overlap: bestOverlap, dist: bestDist, alias: bestAlias };
+}
+
 const partQuery = document.querySelector('#part-query');
 const partMatch = document.querySelector('#part-match');
-const supportRGB = document.querySelector('#support-rgb');
-const supportMask = document.querySelector('#support-mask');
-const supportEntries = { bowl: 'bowl', 'cup spout': 'cup-spout' };
-
 const ragButton = document.querySelector('#play-rag');
 const ragRanks = document.querySelector('#rag-ranks');
 const ragPair = document.querySelector('#rag-pair');
+const bankMeta = document.querySelector('#support-bank-meta');
 const ragSection = document.querySelector('#pipeline-rag');
 const ragSupportLink = document.querySelector('#rag-support-link');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -59,49 +147,60 @@ function pause(duration) {
   return new Promise(resolve => setTimeout(resolve, motion.matches ? 0 : duration));
 }
 
-async function playRetrieval() {
+async function playRetrieval(animate = true) {
   const id = ++retrievalId;
   const query = partQuery.value;
   ragRanks.replaceChildren();
-  ragPair.style.opacity = '.22';
-  const candidates = [];
-  partMatch.textContent = `Query · “${query}”`;
-  await pause(340);
+  if (animate) ragPair.style.opacity = '.28';
+  partMatch.textContent = `Query desc · “${query}”`;
+  if (animate) await pause(240);
   if (id !== retrievalId) return;
 
-  let winner;
-  for (const description of Object.keys(supportEntries)) {
-    const words = description.split(' ');
-    const matches = words.filter(word => query.includes(word));
+  const scored = SUPPORT_BANK.map(entry => scoreEntry(query, entry)).sort(
+    (a, b) => (b.overlap - a.overlap) || (a.dist - b.dist)
+  );
+
+  for (let i = 0; i < scored.length; i++) {
+    const item = scored[i];
     const row = document.createElement('li');
-    const term = document.createElement('span');
-    const score = document.createElement('span');
-    term.textContent = description;
-    score.textContent = `${matches.length} keyword match${matches.length === 1 ? '' : 'es'}`;
-    row.append(term, score);
+    const left = document.createElement('span');
+    const right = document.createElement('span');
+    left.textContent = `${item.entry.key} (${item.entry.totalShots} shots)`;
+    right.textContent = `overlap ${item.overlap} · edit dist ${item.dist}`;
+    row.append(left, right);
+    if (i === 0) row.classList.add('winner');
     ragRanks.append(row);
-    candidates.push(row);
-    if (!winner || matches.length > winner.score) winner = { description, score: matches.length, row };
-    partMatch.textContent = `Scoring database entries · ${candidates.length}/${Object.keys(supportEntries).length}`;
-    if (!motion.matches) row.animate([{ opacity: 0 }, { opacity: 1 }], 240);
-    await pause(280);
-    if (id !== retrievalId) return;
+    if (animate && !motion.matches) {
+      row.animate([{ opacity: 0 }, { opacity: 1 }], 180);
+      await pause(110);
+      if (id !== retrievalId) return;
+    }
   }
-  winner.row.classList.add('winner');
-  partMatch.textContent = `Matched support entry · ${winner.description}`;
-  const name = supportEntries[winner.description];
-  supportRGB.src = `${name}-rgb.jpg`;
-  supportRGB.alt = `RGB support image for ${winner.description}`;
-  supportMask.src = `${name}-mask.png`;
-  supportMask.alt = `Binary support mask for ${winner.description}`;
-  await Promise.all([supportRGB.decode(), supportMask.decode()]).catch(() => {});
+
+  const winner = scored[0];
+  partMatch.textContent = `Matched bank entry K_i = “${winner.entry.key}” (alias “${winner.alias}”, edit dist ${winner.dist})`;
+  bankMeta.textContent = `Showing ${winner.entry.shots.length} of ${winner.entry.totalShots} support pairs in database/${winner.entry.key}/ (green = binary mask M_S^j)`;
+
+  ragPair.replaceChildren();
+  for (const shot of winner.entry.shots) {
+    const fig = document.createElement('figure');
+    fig.className = 'paper-panel';
+    const img = document.createElement('img');
+    img.src = shot.img;
+    img.alt = `${winner.entry.key} support image with binary mask overlay`;
+    const cap = document.createElement('figcaption');
+    cap.textContent = shot.caption;
+    fig.append(img, cap);
+    ragPair.append(fig);
+  }
+  await Promise.all(Array.from(ragPair.querySelectorAll('img')).map(img => img.decode().catch(() => {})));
   if (id !== retrievalId) return;
   ragPair.style.opacity = '';
-  if (!motion.matches) ragPair.animate([{ opacity: .22 }, { opacity: 1 }], 420);
+  if (animate && !motion.matches) ragPair.animate([{ opacity: .28 }, { opacity: 1 }], 320);
 }
 
-partQuery.addEventListener('change', playRetrieval);
-ragButton.addEventListener('click', playRetrieval);
+partQuery.addEventListener('change', () => void playRetrieval(true));
+ragButton.addEventListener('click', () => void playRetrieval(true));
 ragSupportLink?.addEventListener('click', event => {
   event.preventDefault();
   const desired = ragSupportLink.dataset.query;
@@ -109,5 +208,7 @@ ragSupportLink?.addEventListener('click', event => {
     partQuery.value = desired;
   }
   ragSection?.scrollIntoView({ behavior: motion.matches ? 'auto' : 'smooth', block: 'start' });
-  void playRetrieval();
+  void playRetrieval(true);
 });
+
+void playRetrieval(false);

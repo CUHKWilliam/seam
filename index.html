@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SEAM, a compositional intermediate representation and retrieval-based part segmentation for VLM-based robot manipulation. CVPR 2026.">
 <title>SEAM · Rethinking Intermediate Representation</title>
-<link rel="stylesheet" href="style.css?v=2">
-<script type="module" src="studio.js?v=2"></script>
-<script type="module" src="simulation-studio.js?v=2"></script>
+<link rel="stylesheet" href="style.css?v=3">
+<script type="module" src="studio.js?v=3"></script>
+<script type="module" src="simulation-studio.js?v=3"></script>
 </head>
 <body>
 <header class="bar">
@@ -56,27 +56,31 @@
     <article class="pipeline-card" id="pipeline-rag">
       <div class="pipeline-copy">
         <p class="label">Pipeline Step 2 · RAG Part Segmentation</p>
-        <h3>Support image retrieval for part grounding</h3>
+        <h3>Support Bank &amp; Levenshtein Retrieval</h3>
         <ol class="steps">
-          <li>Take the named part phrase from the SEAM stage constraint.</li>
-          <li>Match the phrase against the support database to retrieve RGB and binary mask examples.</li>
-          <li>Transfer the support mask to the query observation via few-shot feature matching.</li>
+          <li>Take the named part phrase <code>desc</code> from the SEAM stage constraint.</li>
+          <li>Score <code>desc</code> against every alias set <code>K_i</code> in the Support Bank <code>D = {(K_i, P_i)}</code> using Levenshtein edit distance + token overlap.</li>
+          <li>Retrieve the N-shot support pairs <code>P_i = {(I_S^j, M_S^j)}</code> and transfer their masks onto the query image with DCAMA.</li>
         </ol>
-        <label class="query-label" for="part-query">Part phrase</label>
+        <label class="query-label" for="part-query">Part phrase from SEAM constraint</label>
         <select id="part-query" class="light-select">
+          <option value="the spout of the cup">the spout of the cup</option>
+          <option value="the handle of the cup">the handle of the cup</option>
           <option value="the body of the bowl">the body of the bowl</option>
-          <option value="the cup spout">the cup spout</option>
+          <option value="the bottom of the cup">the bottom of the cup</option>
         </select>
-        <div class="process-action"><p id="part-match" role="status">Ready to retrieve support examples.</p><button id="play-rag" type="button" class="light-button">Play retrieval</button></div>
-        <ol id="rag-ranks" class="rag-ranks light-ranks" aria-label="Database keyword scores"></ol>
+        <div class="process-action"><p id="part-match" role="status">Ready to retrieve from Support Bank.</p><button id="play-rag" type="button" class="light-button">Run bank retrieval</button></div>
+        <ol id="rag-ranks" class="rag-ranks light-ranks" aria-label="Support Bank retrieval scores"></ol>
         <a class="pipeline-link" href="https://github.com/CUHKWilliam/SEAM-release/blob/main/seam/perception.py">SupportRetriever source</a>
       </div>
       <div class="segmentation-evidence">
-        <div class="support-pair" id="rag-pair">
-          <figure class="paper-panel"><img id="support-rgb" loading="lazy" src="bowl-rgb.jpg" alt="RGB support image for bowl"><figcaption>Support RGB</figcaption></figure>
-          <figure class="paper-panel"><img id="support-mask" loading="lazy" src="bowl-mask.png" alt="Binary support mask for bowl"><figcaption>Support mask</figcaption></figure>
+        <div class="support-bank-header"><strong>Retrieved N-shot support pairs (RGB + mask overlay)</strong><small id="support-bank-meta">Green overlay highlights the binary support mask M_S^j on I_S^j</small></div>
+        <div class="support-strip" id="rag-pair">
+          <figure class="paper-panel"><img id="support-shot-1" loading="lazy" src="support-cup-spout-1.jpg" alt="Support shot 1 with mask overlay"><figcaption>Shot 1 · I_S¹ + M_S¹</figcaption></figure>
+          <figure class="paper-panel"><img id="support-shot-2" loading="lazy" src="support-cup-spout-2.jpg" alt="Support shot 2 with mask overlay"><figcaption>Shot 2 · I_S² + M_S²</figcaption></figure>
+          <figure class="paper-panel"><img id="support-shot-3" loading="lazy" src="support-cup-spout-3.jpg" alt="Support shot 3 with mask overlay"><figcaption>Shot 3 · I_S³ + M_S³</figcaption></figure>
         </div>
-        <figure class="paper-panel"><img loading="lazy" src="segm_case_study.png" alt="Teapot opening localization and resulting lid placement for SEAM and comparison methods"><figcaption>Paper case study showing the matcher output and resulting lid placement.</figcaption></figure>
+        <figure class="paper-panel"><img loading="lazy" src="segm_case_study.png" alt="Teapot opening localization and resulting lid placement for SEAM and comparison methods"><figcaption>Few-shot matcher transfer (DCAMA) from retrieved support masks to the query scene.</figcaption></figure>
       </div>
     </article>
   </div>
@@ -121,12 +125,12 @@
           <p>Green shows the moving part. Blue shows the receptacle.</p>
           <a class="rag-support-link" id="rag-support-link" href="#pipeline-rag">
             <div class="rag-support-thumbs">
-              <img id="sim-support-rgb" src="bowl-rgb.jpg" alt="Retrieved support RGB">
-              <img id="sim-support-mask" src="bowl-mask.png" alt="Retrieved support mask">
+              <img id="sim-support-1" src="support-bowl-1.jpg" alt="Retrieved support shot 1">
+              <img id="sim-support-2" src="support-bowl-2.jpg" alt="Retrieved support shot 2">
             </div>
             <div class="rag-support-copy">
-              <strong id="rag-support-label">RAG support image demo ↑</strong>
-              <small>See how part phrases retrieve support RGB + mask pairs in the pipeline</small>
+              <strong id="rag-support-label">RAG support bank · “the body of the bowl” ↑</strong>
+              <small>Click to inspect Support Bank retrieval &amp; mask transfer in the pipeline</small>
             </div>
           </a>
         </figure>

@@ -14,8 +14,8 @@ const code = document.querySelector('#simulation-code');
 const result = document.querySelector('#simulation-result');
 const run = document.querySelector('#simulation-run');
 const ragSupportLink = document.querySelector('#rag-support-link');
-const simSupportRGB = document.querySelector('#sim-support-rgb');
-const simSupportMask = document.querySelector('#sim-support-mask');
+const simSupport1 = document.querySelector('#sim-support-1');
+const simSupport2 = document.querySelector('#sim-support-2');
 const ragSupportLabel = document.querySelector('#rag-support-label');
 
 let recording;
@@ -41,13 +41,17 @@ function showStage(index, executed = false, solved) {
   mask.src = directory + stage.mask;
   maskPhase.textContent = `${stage.mask_pixels[0]} moving-part px · ${stage.mask_pixels[1]} receptacle px`;
   if (ragSupportLink) {
-    const isCupStage = task.value === 'pour' && index < 3;
-    const entry = isCupStage
-      ? { query: 'the cup spout', img: 'cup-spout-rgb.jpg', mask: 'cup-spout-mask.png', label: 'RAG support · “the cup spout” ↑' }
-      : { query: 'the body of the bowl', img: 'bowl-rgb.jpg', mask: 'bowl-mask.png', label: 'RAG support · “the body of the bowl” ↑' };
+    let entry;
+    if (task.value === 'pour' && index < 3) {
+      entry = { query: 'the handle of the cup', img1: 'support-cup-handle-1.jpg', img2: 'support-cup-spout-1.jpg', label: 'RAG support bank · “the handle of the cup” ↑' };
+    } else if (task.value === 'pour') {
+      entry = { query: 'the spout of the cup', img1: 'support-cup-spout-1.jpg', img2: 'support-cup-spout-2.jpg', label: 'RAG support bank · “the spout of the cup” ↑' };
+    } else {
+      entry = { query: 'the body of the bowl', img1: 'support-bowl-1.jpg', img2: 'support-bowl-2.jpg', label: 'RAG support bank · “the body of the bowl” ↑' };
+    }
     ragSupportLink.dataset.query = entry.query;
-    simSupportRGB.src = entry.img;
-    simSupportMask.src = entry.mask;
+    simSupport1.src = entry.img1;
+    simSupport2.src = entry.img2;
     ragSupportLabel.textContent = entry.label;
   }
   if (!executed) trajectory?.showStage(motionCapture.frames[frameNumber(stage.start)]);

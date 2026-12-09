@@ -125,4 +125,8 @@ footer.wrap{display:flex;gap:1.25rem;border-top:1px solid var(--border);padding-
 .rag-support-copy{display:grid;gap:.12rem;min-width:0}
 .rag-support-copy strong{font-size:.84rem;color:var(--bright);line-height:1.25}
 .rag-support-copy small{font-size:.75rem;color:#c9dfd3;line-height:1.25}
+.support-bank-header{display:grid;gap:.15rem}
+.support-bank-header small{color:var(--muted)}
+.support-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.6rem}
+.support-strip img{aspect-ratio:4/3;object-fit:contain;background:#eef5ef;border-radius:.25rem}
 @media(max-width:780px){.pipeline-card{grid-template-columns:1fr}}
