@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="SEAM, a compositional intermediate representation and retrieval-based part segmentation for VLM-based robot manipulation. CVPR 2026.">
+<title>SEAM · Rethinking Intermediate Representation</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="studio.js"></script>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#top">SEAM</a>
+  <nav aria-label="Page sections"><a href="#method">Method</a><a href="#studio">Studio</a><a href="#results">Results</a><a href="#citation">Citation</a></nav>
+</header>
+<main id="top">
+<section class="hero wrap">
+  <p class="label">CVPR 2026 · Semantic Assembly</p>
+  <h1>Rethinking Intermediate Representation for VLM-based Robot Manipulation</h1>
+  <p class="authors"><a href="https://cuhkwilliam.github.io/">Weiliang Tang</a>, Jialin Gao, Jia-Hui Pan, Gang Wang, Li Erran Li, Yun-Hui Liu, Mingyu Ding, Pheng-Ann Heng, Chi-Wing Fu</p>
+  <p class="intro">SEAM gives a vision-language model a compact vocabulary for describing how object parts should move. It combines those operations into geometric costs and grounds the named parts with retrieval-augmented segmentation.</p>
+  <div class="actions"><a class="button primary" href="https://openaccess.thecvf.com/content/CVPR2026/papers/Tang_Rethinking_Intermediate_Representation_for_VLM-based_Robot_Manipulation_CVPR_2026_paper.pdf">Read the paper</a><a class="button" href="#studio">Explore the Studio</a><a class="button" href="https://github.com/CUHKWilliam/SteamedBreadRobotics">GitHub</a></div>
+  <p class="availability">Source repository requires GitHub access.</p>
+  <figure class="figure hero-figure"><img src="teaserv3.png" alt="Comparing task-specific skills, SEAM vocabulary and grammar, and lower-level keypoint code"><figcaption>SEAM uses the same vocabulary to compose constraints for different manipulation tasks.</figcaption></figure>
+</section>
+
+<section class="wrap section" id="method">
+  <p class="label">Method</p><h2>From a part name to a gripper pose</h2>
+  <figure class="figure"><img loading="lazy" src="pipeline_v5.png" alt="SEAM pipeline from instruction and observation through program generation, support retrieval, segmentation and robot execution"></figure>
+  <div class="method-grid">
+    <article><h3>Compose the representation</h3><p>The VLM combines typed operations such as <code>get_axis</code>, <code>get_centroid</code> and <code>parallel_cost</code>. A task stage can add multiple costs to express alignment and placement together.</p></article>
+    <article><h3>Ground the named parts</h3><p>Match each part phrase against database aliases using edit distance. Retrieve the corresponding RGB and mask pairs, then transfer their masks to the query image with a few-shot matcher.</p></article>
+    <article><h3>Solve the geometry</h3><p>Optimize gripper rotation and translation over fixed and moving part point clouds. The objective combines the program's costs with penalties on pose changes.</p></article>
+  </div>
+  <p class="lineage">GeoManip and SEAM both solve geometric costs. SEAM changes how the VLM expresses those costs and how the system finds the object parts they reference. <a href="https://geoconstraintmanip.github.io/">GeoManip project</a></p>
+</section>
+
+<section class="studio-band section" id="studio">
+<div class="wrap">
+  <p class="label">Interactive Studio</p><h2>Explore SEAM on the UR5</h2>
+  <p class="subtle">Run the GeoManip V2 pose solver on a fixed point-cloud example, explore SEAM’s representation and segmentation, or watch recorded UR5 runs.</p>
+  <div class="studio">
+    <div class="selector"><label for="view-select">View</label>
+      <select id="view-select" autocomplete="off">
+        <option value="solver">Live solver · Pouring</option>
+        <option value="representation">Representation · Pen insertion</option>
+        <option value="segmentation">Segmentation · Support retrieval</option>
+        <option value="replay">UR5 recordings</option>
+      </select>
+    </div>
+    <section class="studio-panel" data-view="solver">
+      <div class="panel-copy">
+        <h3>Pour water from the cup to the bowl</h3>
+        <p>Start with the cup already grasped. The browser runs the saved V2 cost programs and native SciPy subgoal solver with example point clouds. The plot shows the resulting geometry in the horizontal and vertical planes.</p>
+        <div class="controls" role="group" aria-label="Solve a pouring stage">
+          <button type="button" id="solve-align" disabled>Align cup spout</button>
+          <button type="button" id="solve-tilt" disabled>Solve pour tilt</button>
+          <button type="button" id="solve-reset" disabled>Reset scene</button>
+        </div>
+        <p id="solve-status" role="status">Loading example geometry…</p>
+        <pre id="solve-result" hidden></pre>
+        <a class="studio-link" href="https://github.com/CUHKWilliam/SteamedBreadRobotics/tree/f6b0dcd/vlm_query/pour_water_from_cup_to_bowl">Saved stage programs</a>
+        <a class="studio-link" href="https://github.com/CUHKWilliam/SteamedBreadRobotics/blob/f6b0dcd/pipelines/parsing_based/geomanip/nextgoal_solver.py">NextGoalSolver source</a>
+      </div>
+      <figure class="paper-panel">
+        <canvas id="solve-plot" width="960" height="460" role="img" aria-label="Two orthographic views of the gripper, cup and bowl point clouds"></canvas>
+        <figcaption>Green cup · amber spout · blue bowl · purple gripper</figcaption>
+      </figure>
+    </section>
+    <section class="studio-panel" data-view="representation" hidden>
+      <div class="panel-copy"><h3>Align the pen with the holder</h3><p>The placement stage combines axis alignment and relative position. These are illustrative expressions using the paper’s vocabulary.</p>
+        <div class="controls" role="group" aria-label="Cost term">
+          <button type="button" data-cost="axis" aria-pressed="true">Axis alignment</button>
+          <button type="button" data-cost="move" aria-pressed="false">Relative position</button>
+          <button type="button" data-cost="sum" aria-pressed="false">Combined cost</button>
+        </div>
+        <pre><code id="expression">parallel_cost(
+    get_axis("pen"),
+    get_axis("penholder")
+)</code></pre>
+        <p id="expression-detail" aria-live="polite">Two object-part axes supply the vectors for an orientation cost.</p>
+      </div>
+      <figure class="paper-panel"><img loading="lazy" src="main_result_analysis.png" alt="The paper compares intermediate representations for moving a pen over the holder"><figcaption>Pen insertion comparison from the paper.</figcaption></figure>
+    </section>
+    <section class="studio-panel" data-view="segmentation" hidden>
+      <div class="panel-copy"><h3>Retrieve part examples</h3>
+        <ol class="steps"><li>Use the part phrase from the SEAM program.</li><li>Retrieve RGB and mask examples for the matched database description.</li><li>Use support-to-query feature matching to predict the opening mask.</li></ol>
+        <p>Try keyword retrieval on two entries from the GitHub database. The paper describes edit distance for alias retrieval. This repository snapshot counts matching keywords.</p>
+        <label for="part-query">Part phrase</label>
+        <select id="part-query">
+          <option value="the body of the bowl">the body of the bowl</option>
+          <option value="the cup spout">the cup spout</option>
+        </select>
+        <p id="part-match" role="status">Matched support entry · bowl</p>
+        <a class="studio-link" href="https://github.com/CUHKWilliam/SteamedBreadRobotics/blob/f6b0dcd/perception/geometry_parser_matcher/geometry_parser_matcher.py#L64">GeometryParserMatcher source</a>
+      </div>
+      <div class="segmentation-evidence">
+        <div class="support-pair">
+          <figure class="paper-panel"><img id="support-rgb" loading="lazy" src="bowl-rgb.jpg" alt="RGB support image for bowl"><figcaption>Support RGB</figcaption></figure>
+          <figure class="paper-panel"><img id="support-mask" loading="lazy" src="bowl-mask.png" alt="Binary support mask for bowl"><figcaption>Support mask</figcaption></figure>
+        </div>
+        <figure class="paper-panel"><img loading="lazy" src="segm_case_study.png" alt="Teapot opening localization and resulting lid placement for SEAM and comparison methods"><figcaption>Paper case study showing the matcher output and resulting lid placement.</figcaption></figure>
+      </div>
+    </section>
+    <section class="studio-panel replay" data-view="replay" hidden>
+      <div class="panel-copy"><h3>Recorded robot demonstrations</h3>
+        <div class="controls" role="group" aria-label="Recorded demonstration">
+          <button type="button" data-recording="pot" aria-pressed="true">Pot lid</button>
+          <button type="button" data-recording="basket" aria-pressed="false">Basket</button>
+          <button type="button" data-recording="pour" aria-pressed="false">Pouring</button>
+        </div>
+        <p>Choose a recording and press play. Each clip starts at its opening frame.</p><p id="recording-status" aria-live="polite"></p>
+      </div>
+      <video id="recording" aria-label="SEAM pot lid recording" controls playsinline preload="none"></video>
+    </section>
+  </div>
+</div>
+</section>
+
+<section class="section wrap" id="results">
+  <p class="label">Real-world evaluation</p><h2>Eight tasks on a UR5</h2>
+  <p>The benchmark covers insertion, recycling, placing a bowl or cup on a dish, fitting a teapot lid, opening and closing a drawer, pressing a button, and opening a jar. Each method ran ten trials per task.</p>
+  <div class="result-grid">
+    <div><strong>83.8%</strong><span>SEAM closed-loop success</span></div>
+    <div><strong>68.8%</strong><span>OmniManip closed-loop success</span></div>
+    <div><strong>0.60 s</strong><span>SEAM segmentation on an A6000</span></div>
+  </div>
+  <figure class="figure"><img loading="lazy" src="realworld.png" alt="Execution sequences from the eight real-world SEAM tasks"><figcaption>Real-world execution sequences. Source <a href="https://ri.cuhk.edu.hk/en/research/projects/rethinking-intermediate-representation-for-vlm-based-robot-manipulation">CUHK Robotics Institute</a>.</figcaption></figure>
+</section>
+
+<section class="section wrap citation" id="citation">
+  <h2>Citation</h2>
+  <pre><code>@inproceedings{tang2026seam,
+  title = {Rethinking Intermediate Representation for VLM-based Robot Manipulation},
+  author = {Tang, Weiliang and Gao, Jialin and Pan, Jia-Hui and Wang, Gang
+            and Li, Li Erran and Liu, Yun-Hui and Ding, Mingyu
+            and Heng, Pheng-Ann and Fu, Chi-Wing},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  year = {2026}
+}</code></pre>
+</section>
+</main>
+<footer class="wrap"><a href="https://arxiv.org/abs/2511.19315">arXiv</a><a href="https://github.com/CUHKWilliam/SteamedBreadRobotics">GitHub</a></footer>
+</body>
+</html>
