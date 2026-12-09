@@ -7,6 +7,7 @@
 <title>SEAM · Rethinking Intermediate Representation</title>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="studio.js"></script>
+<script type="module" src="simulation-studio.js"></script>
 </head>
 <body>
 <header class="bar">
@@ -38,34 +39,38 @@
 <section class="studio-band section" id="studio">
 <div class="wrap">
   <p class="label">Interactive Studio</p><h2>Explore SEAM on the UR5</h2>
-  <p class="subtle">Run the GeoManip V2 pose solver on a fixed point-cloud example, explore SEAM’s representation and segmentation, or watch recorded UR5 runs.</p>
+  <p class="subtle">Follow the constraint program, part masks and measured robot execution for each simulation stage.</p>
   <div class="studio">
     <div class="selector"><label for="view-select">View</label>
       <select id="view-select" autocomplete="off">
-        <option value="solver">Live solver · Pouring</option>
+        <option value="solver">Simulation workbench</option>
         <option value="representation">Representation · Pen insertion</option>
         <option value="segmentation">Segmentation · Support retrieval</option>
         <option value="replay">UR5 recordings</option>
       </select>
     </div>
-    <section class="studio-panel" data-view="solver">
-      <div class="panel-copy">
-        <h3>Pour water from the cup to the bowl</h3>
-        <p>Start with the cup already grasped. The browser runs the saved V2 cost programs and native SciPy subgoal solver with example point clouds. The plot shows the resulting geometry in the horizontal and vertical planes.</p>
-        <div class="controls" role="group" aria-label="Solve a pouring stage">
-          <button type="button" id="solve-align" disabled>Align cup spout</button>
-          <button type="button" id="solve-tilt" disabled>Solve pour tilt</button>
-          <button type="button" id="solve-reset" disabled>Reset scene</button>
+    <section class="simulation-panel" data-view="solver">
+      <div class="simulation-toolbar">
+        <label>Task
+          <select id="simulation-task" autocomplete="off">
+            <option value="lid">Fit the pot lid</option>
+            <option value="basket">Place the object in the basket</option>
+            <option value="pour">Pour into the bowl</option>
+          </select>
+        </label>
+        <div class="controls" role="group" aria-label="Execution controls">
+          <button id="simulation-run" type="button" disabled>Run task</button>
+          <button id="simulation-step" type="button" disabled>Run stage</button>
+          <button id="simulation-reset" type="button" disabled>Reset</button>
         </div>
-        <p id="solve-status" role="status">Loading example geometry…</p>
-        <pre id="solve-result" hidden></pre>
-        <a class="studio-link" href="https://github.com/CUHKWilliam/SteamedBreadRobotics/tree/f6b0dcd/vlm_query/pour_water_from_cup_to_bowl">Saved stage programs</a>
-        <a class="studio-link" href="https://github.com/CUHKWilliam/SteamedBreadRobotics/blob/f6b0dcd/pipelines/parsing_based/geomanip/nextgoal_solver.py">NextGoalSolver source</a>
       </div>
-      <figure class="paper-panel">
-        <canvas id="solve-plot" width="960" height="460" role="img" aria-label="Two orthographic views of the gripper, cup and bowl point clouds"></canvas>
-        <figcaption>Green cup · amber spout · blue bowl · purple gripper</figcaption>
-      </figure>
+      <nav class="simulation-stages controls" id="simulation-stages" aria-label="Task stages"></nav>
+      <p id="simulation-status" role="status">Loading simulation…</p>
+      <div class="simulation-grid">
+        <figure><figcaption>Simulation RGB</figcaption><video id="simulation-rgb" muted playsinline preload="metadata" aria-label="Measured MuJoCo execution"></video></figure>
+        <figure><figcaption>Part segmentation</figcaption><img id="simulation-mask" alt="Simulator part masks with the moving object in green and receptacle in blue"><p>MuJoCo instance masks</p></figure>
+        <section class="simulation-code"><h3>Stage constraint</h3><pre><code id="simulation-code"></code></pre><h3>Optimization and execution</h3><pre id="simulation-result"></pre></section>
+      </div>
     </section>
     <section class="studio-panel" data-view="representation" hidden>
       <div class="panel-copy"><h3>Align the pen with the holder</h3><p>The placement stage combines axis alignment and relative position. These are illustrative expressions using the paper’s vocabulary.</p>

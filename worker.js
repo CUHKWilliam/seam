@@ -1,34 +1,34 @@
-const indexURL = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
+const indexURL = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
 let runtime;
 
-async function readSource(path) {
-  const response = await fetch(path);
-  if (!response.ok) throw new Error(`Could not load ${path}`);
+async function getSource(filename) {
+  const response = await fetch(filename);
+  if (!response.ok) throw new Error(`Could not read ${filename}`);
   return response.text();
 }
 
 async function openPython() {
-  importScripts(indexURL + "pyodide.js");
-  const [python, ...sources] = await Promise.all([
-    loadPyodide({ indexURL, packages: ["scipy"] }),
-    ...["pose_helpers.py", "nextgoal_solver.py", "browser_adapter.py"].map(readSource),
+  importScripts(indexURL + 'pyodide.js');
+  const files = ['pose_helpers.py', 'nextgoal_solver.py', 'browser_adapter.py', 'scene_constraints.py'];
+  const [python, ...source] = await Promise.all([
+    loadPyodide({ indexURL, packages: ['scipy'] }),
+    ...files.map(getSource),
   ]);
-  python.runPython(sources.join("\n"));
+  python.runPython(source.join('\n'));
   return python;
 }
 
-self.addEventListener("message", async ({ data }) => {
+self.addEventListener('message', async ({ data }) => {
   try {
     runtime ??= openPython();
-    const [python, program] = await Promise.all([runtime, readSource(data.stage + ".py")]);
-    self.postMessage({ status: "Solving with SciPy…" });
-    const solve = python.globals.get("solve_stage");
+    const python = await runtime;
+    const solve = python.globals.get('solve_request');
     try {
-      self.postMessage({ result: JSON.parse(solve(JSON.stringify(data.scene), program)) });
+      self.postMessage({ id: data.id, result: JSON.parse(solve(JSON.stringify(data.input))) });
     } finally {
       solve.destroy();
     }
   } catch (error) {
-    self.postMessage({ error: error.message });
+    self.postMessage({ id: data.id, error: error.message });
   }
 });
