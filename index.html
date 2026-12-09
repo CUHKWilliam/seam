@@ -20,8 +20,7 @@
   <h1>Rethinking Intermediate Representation for VLM-based Robot Manipulation</h1>
   <p class="authors"><a href="https://cuhkwilliam.github.io/">Weiliang Tang</a>, Jialin Gao, Jia-Hui Pan, Gang Wang, Li Erran Li, Yun-Hui Liu, Mingyu Ding, Pheng-Ann Heng, Chi-Wing Fu</p>
   <p class="intro">SEAM gives a vision-language model a compact vocabulary for describing how object parts should move. It combines those operations into geometric costs and grounds the named parts with retrieval-augmented segmentation.</p>
-  <div class="actions"><a class="button primary" href="https://openaccess.thecvf.com/content/CVPR2026/papers/Tang_Rethinking_Intermediate_Representation_for_VLM-based_Robot_Manipulation_CVPR_2026_paper.pdf">Read the paper</a><a class="button" href="#studio">Explore the Studio</a><a class="button" href="https://github.com/CUHKWilliam/SteamedBreadRobotics">GitHub</a></div>
-  <p class="availability">Source repository requires GitHub access.</p>
+  <div class="actions"><a class="button primary" href="https://openaccess.thecvf.com/content/CVPR2026/papers/Tang_Rethinking_Intermediate_Representation_for_VLM-based_Robot_Manipulation_CVPR_2026_paper.pdf">Read the paper</a><a class="button" href="#studio">Explore the Studio</a><a class="button" href="https://github.com/CUHKWilliam/SEAM-release">GitHub</a></div>
   <figure class="figure hero-figure"><img src="teaserv3.png" alt="Comparing task-specific skills, SEAM vocabulary and grammar, and lower-level keypoint code"><figcaption>SEAM uses the same vocabulary to compose constraints for different manipulation tasks.</figcaption></figure>
 </section>
 
@@ -84,7 +83,7 @@
         </figure>
         <section class="simulation-code"><h3>SEAM stage constraint</h3><pre><code id="simulation-code"></code></pre>
           <small>Executed simulation program. Part names bind to MuJoCo geometry. Offsets are in meters. The adapter also constrains the signed wrist frame.</small>
-          <a class="studio-link" href="https://github.com/CUHKWilliam/SteamedBreadRobotics/tree/f6b0dcd/knowledge_database/elementary_cost_functions">Repository cost vocabulary</a>
+          <a class="studio-link" href="https://github.com/CUHKWilliam/SEAM-release/blob/main/seam/vocabulary.py">Repository cost vocabulary</a>
           <h3 class="solver-result-title">Solver result</h3><pre id="simulation-result"></pre></section>
       </div>
     </section>
@@ -114,7 +113,7 @@
         </select>
         <div class="process-action"><p id="part-match" role="status">Ready to retrieve support examples.</p><button id="play-rag" type="button">Play retrieval</button></div>
         <ol id="rag-ranks" class="rag-ranks" aria-label="Database keyword scores"></ol>
-        <a class="studio-link" href="https://github.com/CUHKWilliam/SteamedBreadRobotics/blob/f6b0dcd/perception/geometry_parser_matcher/geometry_parser_matcher.py#L64">GeometryParserMatcher source</a>
+        <a class="studio-link" href="https://github.com/CUHKWilliam/SEAM-release/blob/main/seam/perception.py">SupportRetriever source</a>
       </div>
       <div class="segmentation-evidence">
         <div class="support-pair" id="rag-pair">
@@ -166,6 +165,6 @@
 }</code></pre>
 </section>
 </main>
-<footer class="wrap"><a href="https://arxiv.org/abs/2511.19315">arXiv</a><a href="https://github.com/CUHKWilliam/SteamedBreadRobotics">GitHub</a></footer>
+<footer class="wrap"><a href="https://arxiv.org/abs/2511.19315">arXiv</a><a href="https://github.com/CUHKWilliam/SEAM-release">GitHub</a><a href="https://github.com/CUHKWilliam/GeoManip-release">GeoManip</a></footer>
 </body>
 </html>
