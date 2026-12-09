@@ -127,7 +127,7 @@ async function loadTask() {
   code.textContent = result.textContent = '';
   status.textContent = 'Loading simulation…';
   try {
-    loadingTrajectory ??= import('./trajectory-view.js?v=2')
+    loadingTrajectory ??= import('./trajectory-view.js?v=3')
       .then(({ createTrajectoryView }) => createTrajectoryView(trajectoryHost))
       .catch(() => null);
     const responses = await Promise.all([fetch(dir + 'run.json'), fetch(dir + 'motion.json')]);

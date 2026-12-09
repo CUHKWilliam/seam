@@ -140,9 +140,9 @@ export async function createTrajectoryView(host) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(37, 1, .02, 12);
   camera.up.copy(up);
-  camera.position.set(1.32, -1.68, 1.86);
+  camera.position.set(1.40, -1.76, 1.92);
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(-.15, 0, .83);
+  controls.target.set(-.17, 0, .88);
   controls.minDistance = .65;
   controls.maxDistance = 3.5;
   controls.maxPolarAngle = Math.PI * .51;
@@ -152,6 +152,13 @@ export async function createTrajectoryView(host) {
   key.position.set(.6, -.4, 2);
   scene.add(ambient, key);
   scene.add(box([.8, .8, .05], [0, 0, .775], material(0x433b34)));
+  const standPaint = material(0x354753);
+  for (const x of [-.34, .34]) {
+    for (const y of [-.34, .34]) scene.add(box([.045, .045, .75], [x, y, .375], standPaint));
+  }
+  const mount = cylinder(.075, .075, 1, standPaint);
+  const mountFoot = cylinder(.125, .125, .035, standPaint);
+  scene.add(mount, mountFoot);
   const grid = new THREE.GridHelper(2, 20, 0x34525c, 0x253844);
   grid.rotation.x = Math.PI / 2;
   grid.position.z = -.002;
@@ -171,6 +178,9 @@ export async function createTrajectoryView(host) {
     host.dataset.robotModel = 'simplified';
   }
   const actual = gripper(colors.robot);
+  const coupler = new THREE.Mesh(new THREE.CylinderGeometry(.025, .029, 1, 24), jointPaint);
+  coupler.visible = Boolean(robotModel);
+  scene.add(coupler);
   const trial = gripper(colors.candidate, .54);
   const goal = gripper(colors.goal, .38);
   const candidates = line(colors.candidate);
@@ -184,6 +194,15 @@ export async function createTrajectoryView(host) {
   let props;
   let lastFrame = -1;
   const direction = new THREE.Vector3();
+  const flange = new THREE.Vector3();
+  const gripperHousing = new THREE.Vector3();
+
+  function span(node, a, b) {
+    direction.subVectors(b, a);
+    node.position.copy(a).lerp(b, .5);
+    node.scale.y = direction.length();
+    if (node.scale.y > 1e-5) node.quaternion.setFromUnitVectors(cylinderAxis, direction.normalize());
+  }
 
   function render() {
     if (!host.clientWidth || !host.clientHeight) return;
@@ -200,16 +219,19 @@ export async function createTrajectoryView(host) {
 
   function updateRobot(frame) {
     frame.links.forEach((p, index) => joints[index].position.fromArray(p));
-    if (robotModel) measuredRobotPose(robotModel, joints.map(node => node.position));
-    else links.forEach((node, index) => {
-      const a = joints[index].position;
-      const b = joints[index + 1].position;
-      direction.subVectors(b, a);
-      node.position.copy(a).lerp(b, .5);
-      node.scale.y = direction.length();
-      if (node.scale.y > 1e-5) node.quaternion.setFromUnitVectors(cylinderAxis, direction.normalize());
-    });
+    const base = joints[0].position;
+    mount.position.set(base.x, base.y, base.z / 2);
+    mount.scale.y = base.z;
+    mountFoot.position.set(base.x, base.y, .018);
     actual.set(frame.gripper, frame.fingers);
+    if (robotModel) {
+      measuredRobotPose(robotModel, joints.map(node => node.position));
+      flange.copy(joints[6].position).lerp(joints[7].position, .75);
+      actual.root.localToWorld(gripperHousing.set(0, 0, -.048));
+      span(coupler, flange, gripperHousing);
+    } else {
+      links.forEach((node, index) => span(node, joints[index].position, joints[index + 1].position));
+    }
     for (const [node, pose] of [[props.moving, frame.object], [props.target, frame.receptacle]]) {
       node.position.fromArray(pose);
       node.quaternion.fromArray(pose, 3).normalize();
