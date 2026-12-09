@@ -95,3 +95,13 @@ footer.wrap{display:flex;gap:1.25rem;border-top:1px solid var(--border);padding-
 .deployment-video{margin:0}
 .deployment-video video{object-fit:contain}
 @media(max-width:670px){.deployment-grid{grid-template-columns:1fr}.deployment-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.deployment-cards button{flex-direction:column;align-items:flex-start;font-size:.86rem;line-height:1.2}.deployment-cards img{width:100%}}
+.trajectory-panel{grid-column:1/-1}
+.trajectory-view{height:clamp(275px,44vw,470px);position:relative;overflow:hidden;border-radius:.4rem;background:#0b131b}
+.trajectory-view canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.trajectory-legend{display:flex;gap:.5rem 1.1rem;flex-wrap:wrap;margin:.65rem 0;color:#c9dfd3;font-size:.86rem}
+.trajectory-legend span:not(:last-child)::before{content:"";display:inline-block;width:.66rem;height:.66rem;border-radius:50%;background:var(--legend);margin-right:.38rem}
+.trace-trial{--legend:#8bceff}
+.trace-goal{--legend:#ffcf72}
+.trace-actual{--legend:#39d898}
+.solver-result-title{margin-top:.8rem}
+.simulation-code small{color:#c9dfd3}

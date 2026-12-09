@@ -67,6 +67,11 @@
       <nav class="simulation-stages controls" id="simulation-stages" aria-label="Task stages"></nav>
       <p id="simulation-status" role="status">Loading simulation…</p>
       <div class="simulation-grid">
+        <figure class="trajectory-panel"><figcaption>Optimization and execution · 3D</figcaption>
+          <div id="trajectory-view" class="trajectory-view"></div>
+          <div class="trajectory-legend"><span class="trace-trial">Best candidate</span><span class="trace-goal">Solved goal</span><span class="trace-actual">Measured path</span><span>Drag to orbit</span></div>
+          <div class="process-action"><small id="optimization-phase">Run a stage to trace the solve.</small><button id="replay-optimization" type="button" disabled>Replay optimization</button></div>
+        </figure>
         <figure><figcaption>Simulation RGB</figcaption><video id="simulation-rgb" muted playsinline preload="metadata" aria-label="Measured MuJoCo execution"></video></figure>
         <figure>
           <figcaption>Part segmentation</figcaption>
@@ -77,10 +82,10 @@
           <div class="process-action"><small id="mask-phase">MuJoCo geom IDs</small><button id="play-mask" type="button" disabled>Replay</button></div>
           <p>Green shows the moving part. Blue shows the receptacle.</p>
         </figure>
-        <section class="simulation-code"><h3>Stage constraint</h3><pre><code id="simulation-code"></code></pre><h3>Optimization and execution</h3>
-          <canvas id="optimization-trace" width="520" height="236" aria-label="Best objective by evaluation and the improving candidate positions"></canvas>
-          <div class="process-action"><small id="optimization-phase">Run a stage to trace the solve.</small><button id="replay-optimization" type="button" disabled>Replay</button></div>
-          <pre id="simulation-result"></pre></section>
+        <section class="simulation-code"><h3>SEAM stage constraint</h3><pre><code id="simulation-code"></code></pre>
+          <small>Executed simulation program. Part names bind to MuJoCo geometry. Offsets are in meters. The adapter also constrains the signed wrist frame.</small>
+          <a class="studio-link" href="https://github.com/CUHKWilliam/SteamedBreadRobotics/tree/f6b0dcd/knowledge_database/elementary_cost_functions">Repository cost vocabulary</a>
+          <h3 class="solver-result-title">Solver result</h3><pre id="simulation-result"></pre></section>
       </div>
     </section>
     <section class="studio-panel" data-view="representation" hidden>
