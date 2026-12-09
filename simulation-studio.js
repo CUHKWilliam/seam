@@ -1,3 +1,5 @@
+import { centroidBinding, rotationBinding } from './constraint-geometry.js';
+
 const task = document.querySelector('#simulation-task');
 const stages = document.querySelector('#simulation-stages');
 const status = document.querySelector('#simulation-status');
@@ -10,6 +12,7 @@ const trajectoryHost = document.querySelector('#trajectory-view');
 const tracePhase = document.querySelector('#optimization-phase');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const code = document.querySelector('#simulation-code');
+const simulationGeometry = document.querySelector('#simulation-geometry');
 const result = document.querySelector('#simulation-result');
 const run = document.querySelector('#simulation-run');
 const ragSupportLink = document.querySelector('#rag-support-link');
@@ -47,7 +50,10 @@ function showStage(index, executed = false, solved) {
   mask.src = directory + stage.mask + (task.value === 'lid' ? '?v=11' : '');
   const lidAlignment = task.value === 'lid' && stage.input.semantic.move.source === 'lid center';
   maskPhase.textContent = maskSummary(stage);
-  maskLegend.textContent = task.value === 'lid'
+  const pour = task.value === 'pour';
+  maskLegend.textContent = pour
+    ? (index < 3 ? 'Magenta: cup handle · Cyan: bowl rim' : 'Magenta: cup spout · Cyan: bowl rim')
+    : task.value === 'lid'
     ? (lidAlignment ? 'Magenta: lid disc · Amber: opening rim · Crosses: alignment centers' : 'Magenta: lid knob · Amber: opening rim')
     : 'Green: moving part · Blue: receptacle';
   if (ragSupportLink) {
@@ -91,7 +97,11 @@ function showStage(index, executed = false, solved) {
     ragSupportLabel.textContent = entry.label;
     if (ragSupportSub) ragSupportSub.textContent = entry.sub;
   }
-  trajectory?.setAlignmentTarget(lidAlignment ? stage.input.semantic.move.target_xyz : null);
+  const { move, rotation } = stage.input.semantic;
+  const target = pour && move.source === 'cup spout'
+    ? move.target_xyz.map((value, axis) => value + move.offset[axis])
+    : (lidAlignment ? move.target_xyz : null);
+  trajectory?.setAlignmentTarget(target, rotation?.axis);
   if (!executed) {
     rgb.currentTime = stage.start;
     trajectory?.showStage(motionCapture.frames[frameNumber(stage.start)]);
@@ -103,6 +113,11 @@ function showStage(index, executed = false, solved) {
     tracePhase.textContent = 'Press Run task to trace the solve.';
   }
   code.textContent = stage.program;
+  simulationGeometry.textContent = [
+    centroidBinding('source', move.source),
+    centroidBinding('target', move.target),
+    rotation ? rotationBinding(move.source) : '',
+  ].filter(Boolean).join('\n');
   const pose = (solved || stage).goal.slice(0, 3).map(value => value.toFixed(3));
   const residuals = (solved || stage).cost.map(value => value.toExponential(2));
   const centerOffset = task.value === 'lid' ? recording.evidence.xy_error_m : null;
@@ -111,6 +126,9 @@ function showStage(index, executed = false, solved) {
     `Goal XYZ (m)  [${pose.join(', ')}]`,
     `Residuals      [${residuals.join(', ')}]`,
     executed ? `Measured tracking error  ${(stage.tracking_error * 1000).toFixed(1)} mm` : '',
+    pour && index === 1 && Number.isFinite(recording.evidence.jaw_handle_grasp_angle_deg)
+      ? `Closing axis to handle axis  ${recording.evidence.jaw_handle_grasp_angle_deg.toFixed(1)}° (recorded)` : '',
+    pour && index >= 3 ? `Cup retained · ${recording.evidence.particles_in_bowl}/${recording.evidence.particle_count} particles in bowl (recorded)` : '',
     lidAlignment && centerOffset != null ? `Final lid-to-opening XY offset  ${(centerOffset * 1000).toFixed(1)} mm (recorded)` : '',
   ].filter(Boolean).join('\n');
 }
@@ -141,15 +159,15 @@ async function loadTask() {
   rgb.removeAttribute('src');
   rgb.removeAttribute('poster');
   rgb.load();
-  code.textContent = result.textContent = '';
+  code.textContent = simulationGeometry.textContent = result.textContent = '';
   status.textContent = 'Loading simulation…';
   try {
     loadingTrajectory ??= import('./trajectory-view.js?v=4')
       .then(({ createTrajectoryView }) => createTrajectoryView(trajectoryHost))
       .catch(() => null);
     const lid = task.value === 'lid';
-    const capturePrefix = lid ? 'opening-' : '';
-    const runFile = lid ? 'opening-run.json?v=11' : 'run.json';
+    const capturePrefix = lid ? 'opening-' : (task.value === 'pour' ? 'spout-' : '');
+    const runFile = capturePrefix + 'run.json' + (lid ? '?v=11' : '');
     const responses = await Promise.all([fetch(dir + runFile), fetch(dir + capturePrefix + 'motion.json')]);
     if (responses.some(response => !response.ok)) throw new Error('The simulation recording could not be loaded.');
     const [data, captured, viewport] = await Promise.all([...responses.map(response => response.json()), loadingTrajectory]);

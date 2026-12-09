@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SEAM, a compositional intermediate representation and retrieval-based part segmentation for VLM-based robot manipulation. CVPR 2026.">
 <title>SEAM · Rethinking Intermediate Representation</title>
-<link rel="stylesheet" href="style.css?v=7">
-<script type="module" src="studio.js?v=9"></script>
-<script type="module" src="simulation-studio.js?v=11"></script>
+<link rel="stylesheet" href="style.css?v=8">
+<script type="module" src="studio.js?v=12-rules"></script>
+<script type="module" src="simulation-studio.js?v=12-rules"></script>
 </head>
 <body>
 <header class="bar">
@@ -38,10 +38,11 @@
       <div class="pipeline-copy">
         <p class="label">Pipeline Step 1 · Representation</p>
         <h3>Vocabulary <i>V</i> &amp; Typed Grammar <i>G</i></h3>
-        <p>SEAM factors manipulation into a concise vocabulary <i>V</i> of 11 primitives and context-free grammar rules <i>G</i> (Table 1 &amp; Appendix). Watch how the VLM selects words from <i>V</i> and composes them via <i>G</i>.</p>
+        <p>SEAM factors manipulation into a concise vocabulary <i>V</i> and context-free grammar rules <i>G</i> (Table 1 &amp; Appendix). Watch how the VLM selects words from <i>V</i> and composes them via <i>G</i>.</p>
         <div class="vg-block">
           <div class="vg-heading">Vocabulary <i>V</i></div>
           <div class="vocab-chips" id="vocab-chips" aria-label="SEAM Vocabulary V">
+            <span class="vchip vchip-geo" data-vocab="get_pc">get_pc</span>
             <span class="vchip vchip-geo" data-vocab="get_axis">get_axis</span>
             <span class="vchip vchip-geo" data-vocab="get_centroid">get_centroid</span>
             <span class="vchip vchip-geo" data-vocab="get_height">get_height</span>
@@ -59,12 +60,13 @@
           <div class="vg-heading">Grammar <i>G</i> (Production Rules)</div>
           <ol class="grammar-rules" id="grammar-rules" aria-label="SEAM Grammar G">
             <li data-rule="sum"><code>cost → cost + cost</code><span>compose multiple stage costs</span></li>
-            <li data-rule="axis"><code>get_axis(obj) → vec</code><span>extract principal part axis</span></li>
-            <li data-rule="centroid"><code>get_centroid(obj) → pt</code><span>extract 3D part centroid</span></li>
+            <li data-rule="pc"><code>get_pc(part) → pc</code><span>read the named part point cloud</span></li>
+            <li data-rule="axis"><code>get_axis(pc) → vec</code><span>extract the point cloud’s principal axis</span></li>
+            <li data-rule="centroid"><code>get_centroid(pc) → pt</code><span>extract 3D part centroid</span></li>
             <li data-rule="offset"><code>pt → pt ± offset</code><span>apply clearance / target offset</span></li>
             <li data-rule="parallel"><code>parallel_cost(vec, vec) → cost</code><span>align two part axes</span></li>
-            <li data-rule="move"><code>move_cost(pt, pt) → cost</code><span>translate part to target point</span></li>
-            <li data-rule="rotate"><code>rotate_cost(obj, vec, θ) → cost</code><span>tilt / rotate around axis</span></li>
+            <li data-rule="move"><code>move_cost(part, part, offset) → cost</code><span>translate part to target point</span></li>
+            <li data-rule="rotate"><code>rotate_cost(obj, axis_part, θ) → cost</code><span>rotate about the axis of the named part</span></li>
             <li data-rule="gripper"><code>gripper_open() / gripper_close()</code><span>actuate end-effector</span></li>
           </ol>
         </div>
@@ -82,7 +84,10 @@
         <div class="vg-heading">Stage cost derivation</div>
         <p id="assembly-status" class="assembly-status"></p>
         <pre class="assembly-code"><code id="expression">cost = ⟨cost⟩</code></pre>
-        <p class="vg-compare"><strong>Why CFG?</strong> High-level APIs (Instruct2Act) require 20+ task-specific skills; low-level keypoints (ReKep / OmniManip) lack semantic structure. SEAM composes 11 typed primitives across all tasks.</p>
+        <div id="assembly-bindings" hidden>
+          <div class="vg-heading">Geometry inside the cost functions</div>
+          <pre><code id="assembly-geometry"></code></pre>
+        </div>
       </div>
     </article>
 
@@ -140,7 +145,7 @@
           <select id="simulation-task" autocomplete="off">
             <option value="lid">Fit the pot lid</option>
             <option value="basket">Place the object in the basket</option>
-            <option value="pour">Pour into the bowl</option>
+            <option value="pour" disabled>Pour into the bowl (replay updating)</option>
           </select>
         </label>
         <div class="controls" role="group" aria-label="Execution controls">
@@ -176,6 +181,8 @@
           </a>
         </figure>
         <section class="simulation-code"><h3>SEAM stage constraint</h3><pre><code id="simulation-code"></code></pre>
+          <div class="vg-heading">Geometry inside the cost functions</div>
+          <pre><code id="simulation-geometry"></code></pre>
           <small>Executed simulation program. Part names bind to MuJoCo geometry. Offsets are in meters. The adapter also constrains the signed wrist frame.</small>
           <a class="studio-link" href="https://github.com/CUHKWilliam/SEAM-release/blob/main/seam/vocabulary.py">Repository cost vocabulary</a>
           <h3 class="solver-result-title">Solver result</h3><pre id="simulation-result"></pre></section>
@@ -190,7 +197,6 @@
   <p>The benchmark covers insertion, recycling, placing a bowl or cup on a dish, fitting a teapot lid, opening and closing a drawer, pressing a button, and opening a jar. Each method ran ten trials per task.</p>
   <div class="result-grid">
     <div><strong>83.8%</strong><span>SEAM closed-loop success</span></div>
-    <div><strong>68.8%</strong><span>OmniManip closed-loop success</span></div>
     <div><strong>0.60 s</strong><span>SEAM segmentation on an A6000</span></div>
   </div>
 </section>

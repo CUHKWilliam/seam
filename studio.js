@@ -1,3 +1,5 @@
+import { centroidBinding, rotationBinding } from './constraint-geometry.js';
+
 const recording = document.querySelector('#recording');
 const recordingStatus = document.querySelector('#recording-status');
 const recordings = { pot: 'Fit the pot lid', basket: 'Place the object in the basket', pour: 'Pour into the bowl' };
@@ -24,7 +26,7 @@ recording.addEventListener('error', () => {
 });
 
 const STAGE_PROGRAMS = {
-  "pour": "cost = move_cost(\n    'cup center', 'bowl center',\n    relative_pos=[-0.0996, -0.0130, 0.1277],\n)\ncost += rotate_cost('cup center', 'scene Y axis', 105)",
+  "pour": "cost = move_cost(\n    'cup spout', 'bowl center',\n    relative_pos=[0.0000, 0.0000, 0.2000],\n)\ncost += rotate_cost('cup body', 'cup spout', -80)",
   "lid": "cost = move_cost(\n    'lid center', 'pot opening',\n    relative_pos=[0.0000, -0.0000, 0.0120],\n)\ngripper_open()",
   "basket": "cost = move_cost(\n    'object center', 'basket opening',\n    relative_pos=[0.0000, 0.0000, -0.0311],\n)\ngripper_open()"
 };
@@ -33,6 +35,8 @@ const assembly = document.querySelector('#pipeline-representation');
 const assemblyTask = document.querySelector('#assembly-task');
 const assemblyStatus = document.querySelector('#assembly-status');
 const expressionEl = document.querySelector('#expression');
+const bindingPanel = document.querySelector('#assembly-bindings');
+const bindingCode = document.querySelector('#assembly-geometry');
 const vocabChips = assembly.querySelectorAll('[data-vocab]');
 const grammarRows = assembly.querySelectorAll('[data-rule]');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -41,7 +45,7 @@ let assemblyVisible = false;
 
 function deriveStage(program) {
   const [, source, target, offset] = program.match(/move_cost\(\s*('[^']+'), ('[^']+'),\s*relative_pos=(\[[^\]]+\])/);
-  const rotation = program.match(/rotate_cost\(('[^']+'), ('[^']+'), (\d+)\)/);
+  const rotation = program.match(/rotate_cost\(('[^']+'), ('[^']+'), (-?\d+)\)/);
   const steps = [];
   if (rotation) {
     steps.push(['sum', [], '⟨cost⟩', '⟨move cost⟩\ncost += ⟨rotation cost⟩']);
@@ -49,15 +53,16 @@ function deriveStage(program) {
   steps.push(
     ['move', ['move_cost'], rotation ? '⟨move cost⟩' : '⟨cost⟩',
       'move_cost(\n    ⟨source⟩, ⟨target⟩,\n    relative_pos=⟨offset⟩,\n)'],
-    ['move', ['move_cost'], '⟨source⟩', source],
-    ['move', ['move_cost'], '⟨target⟩', target],
+    ['centroid', ['get_pc', 'get_centroid'], '⟨source⟩', source, centroidBinding('source', source.slice(1, -1))],
+    ['centroid', ['get_pc', 'get_centroid'], '⟨target⟩', target, centroidBinding('target', target.slice(1, -1))],
     ['offset', [], '⟨offset⟩', offset],
   );
   if (rotation) {
     steps.push(
-      ['rotate', ['rotate_cost'], '⟨rotation cost⟩', 'rotate_cost(⟨part⟩, ⟨axis⟩, ⟨angle⟩)'],
+      ['rotate', ['rotate_cost'], '⟨rotation cost⟩', 'rotate_cost(⟨part⟩, ⟨axis part⟩, ⟨angle⟩)'],
       ['rotate', ['rotate_cost'], '⟨part⟩', rotation[1]],
-      ['rotate', ['rotate_cost'], '⟨axis⟩', rotation[2]],
+      ['pc', ['get_pc'], '⟨axis part⟩', rotation[2],
+        rotationBinding(rotation[2].slice(1, -1))],
       ['rotate', ['rotate_cost'], '⟨angle⟩', rotation[3]],
     );
   } else {
@@ -82,14 +87,22 @@ function renderAssembly(status, before, changed = '', after = '', rule = '', voc
 function startAssembly() {
   clearTimeout(assemblyTimer);
   const program = STAGE_PROGRAMS[assemblyTask.value];
+  const steps = deriveStage(program);
+  const bindings = [];
+  function showBindings() {
+    bindingPanel.hidden = bindings.length === 0;
+    bindingCode.textContent = bindings.join('\n');
+  }
   if (reducedMotion.matches) {
+    bindings.push(...steps.map(step => step[4]).filter(Boolean));
+    showBindings();
     renderAssembly('Complete stage program', program);
     return;
   }
+  showBindings();
   let expression = 'cost = ⟨cost⟩';
   renderAssembly('Start with the stage cost rule', expression);
   if (!assemblyVisible) return;
-  const steps = deriveStage(program);
   let index = 0;
 
   function advance() {
@@ -98,7 +111,11 @@ function startAssembly() {
       assemblyTimer = setTimeout(startAssembly, 4300);
       return;
     }
-    const [rule, vocab, from, to] = steps[index++];
+    const [rule, vocab, from, to, binding] = steps[index++];
+    if (binding) {
+      bindings.push(binding);
+      showBindings();
+    }
     const at = from ? expression.indexOf(from) : expression.length;
     const before = expression.slice(0, at);
     const after = expression.slice(at + from.length);
