@@ -12,7 +12,7 @@
 <body>
 <header class="bar">
   <a class="brand" href="#top">SEAM</a>
-  <nav aria-label="Page sections"><a href="#method">Method</a><a href="#studio">Studio</a><a href="#results">Results</a><a href="#citation">Citation</a></nav>
+  <nav aria-label="Page sections"><a href="#method">Method</a><a href="#studio">Studio</a><a href="#results">Results</a><a href="#real-world">Real world</a><a href="#citation">Citation</a></nav>
 </header>
 <main id="top">
 <section class="hero wrap">
@@ -45,8 +45,7 @@
       <select id="view-select" autocomplete="off">
         <option value="solver">Simulation workbench</option>
         <option value="representation">Representation · Pen insertion</option>
-        <option value="segmentation">Segmentation · Support retrieval</option>
-        <option value="replay">UR5 recordings</option>
+        <option value="segmentation">RAG · Support retrieval</option>
       </select>
     </div>
     <section class="simulation-panel" data-view="solver">
@@ -62,14 +61,26 @@
           <button id="simulation-run" type="button" disabled>Run task</button>
           <button id="simulation-step" type="button" disabled>Run stage</button>
           <button id="simulation-reset" type="button" disabled>Reset</button>
+          <button id="open-rag" type="button">Watch RAG retrieval</button>
         </div>
       </div>
       <nav class="simulation-stages controls" id="simulation-stages" aria-label="Task stages"></nav>
       <p id="simulation-status" role="status">Loading simulation…</p>
       <div class="simulation-grid">
         <figure><figcaption>Simulation RGB</figcaption><video id="simulation-rgb" muted playsinline preload="metadata" aria-label="Measured MuJoCo execution"></video></figure>
-        <figure><figcaption>Part segmentation</figcaption><img id="simulation-mask" alt="Simulator part masks with the moving object in green and receptacle in blue"><p>MuJoCo instance masks</p></figure>
-        <section class="simulation-code"><h3>Stage constraint</h3><pre><code id="simulation-code"></code></pre><h3>Optimization and execution</h3><pre id="simulation-result"></pre></section>
+        <figure>
+          <figcaption>Part segmentation</figcaption>
+          <div class="mask-process">
+            <img id="simulation-mask-rgb" alt="RGB before this stage">
+            <img id="simulation-mask" alt="MuJoCo part mask overlay">
+          </div>
+          <div class="process-action"><small id="mask-phase">MuJoCo geom IDs</small><button id="play-mask" type="button" disabled>Replay</button></div>
+          <p>Green shows the moving part. Blue shows the receptacle.</p>
+        </figure>
+        <section class="simulation-code"><h3>Stage constraint</h3><pre><code id="simulation-code"></code></pre><h3>Optimization and execution</h3>
+          <canvas id="optimization-trace" width="520" height="236" aria-label="Best objective by evaluation and the improving candidate positions"></canvas>
+          <div class="process-action"><small id="optimization-phase">Run a stage to trace the solve.</small><button id="replay-optimization" type="button" disabled>Replay</button></div>
+          <pre id="simulation-result"></pre></section>
       </div>
     </section>
     <section class="studio-panel" data-view="representation" hidden>
@@ -96,28 +107,19 @@
           <option value="the body of the bowl">the body of the bowl</option>
           <option value="the cup spout">the cup spout</option>
         </select>
-        <p id="part-match" role="status">Matched support entry · bowl</p>
+        <div class="process-action"><p id="part-match" role="status">Ready to retrieve support examples.</p><button id="play-rag" type="button">Play retrieval</button></div>
+        <ol id="rag-ranks" class="rag-ranks" aria-label="Database keyword scores"></ol>
         <a class="studio-link" href="https://github.com/CUHKWilliam/SteamedBreadRobotics/blob/f6b0dcd/perception/geometry_parser_matcher/geometry_parser_matcher.py#L64">GeometryParserMatcher source</a>
       </div>
       <div class="segmentation-evidence">
-        <div class="support-pair">
+        <div class="support-pair" id="rag-pair">
           <figure class="paper-panel"><img id="support-rgb" loading="lazy" src="bowl-rgb.jpg" alt="RGB support image for bowl"><figcaption>Support RGB</figcaption></figure>
           <figure class="paper-panel"><img id="support-mask" loading="lazy" src="bowl-mask.png" alt="Binary support mask for bowl"><figcaption>Support mask</figcaption></figure>
         </div>
         <figure class="paper-panel"><img loading="lazy" src="segm_case_study.png" alt="Teapot opening localization and resulting lid placement for SEAM and comparison methods"><figcaption>Paper case study showing the matcher output and resulting lid placement.</figcaption></figure>
       </div>
     </section>
-    <section class="studio-panel replay" data-view="replay" hidden>
-      <div class="panel-copy"><h3>Recorded robot demonstrations</h3>
-        <div class="controls" role="group" aria-label="Recorded demonstration">
-          <button type="button" data-recording="pot" aria-pressed="true">Pot lid</button>
-          <button type="button" data-recording="basket" aria-pressed="false">Basket</button>
-          <button type="button" data-recording="pour" aria-pressed="false">Pouring</button>
-        </div>
-        <p>Choose a recording and press play. Each clip starts at its opening frame.</p><p id="recording-status" aria-live="polite"></p>
-      </div>
-      <video id="recording" aria-label="SEAM pot lid recording" controls playsinline preload="none"></video>
-    </section>
+
   </div>
 </div>
 </section>
@@ -130,7 +132,21 @@
     <div><strong>68.8%</strong><span>OmniManip closed-loop success</span></div>
     <div><strong>0.60 s</strong><span>SEAM segmentation on an A6000</span></div>
   </div>
-  <figure class="figure"><img loading="lazy" src="realworld.png" alt="Execution sequences from the eight real-world SEAM tasks"><figcaption>Real-world execution sequences. Source <a href="https://ri.cuhk.edu.hk/en/research/projects/rethinking-intermediate-representation-for-vlm-based-robot-manipulation">CUHK Robotics Institute</a>.</figcaption></figure>
+</section>
+
+<section class="wrap deployment" id="real-world">
+  <h2>Real-world deployment</h2>
+  <div class="deployment-grid">
+    <div class="deployment-cards" role="group" aria-label="Select a real-world video">
+      <button type="button" data-recording="pot" aria-pressed="true"><img src="seam-pot.jpg" loading="lazy" alt=""><span>Fit the pot lid</span></button>
+      <button type="button" data-recording="basket" aria-pressed="false"><img src="seam-basket.jpg" loading="lazy" alt=""><span>Place the object in the basket</span></button>
+      <button type="button" data-recording="pour" aria-pressed="false"><img src="seam-pour.jpg" loading="lazy" alt=""><span>Pour into the bowl</span></button>
+    </div>
+    <figure class="deployment-video">
+      <video id="recording" aria-label="Fit the pot lid" poster="seam-pot.jpg" src="seam-pot.mp4" controls playsinline preload="none"></video>
+      <figcaption id="recording-status" aria-live="polite">Fit the pot lid</figcaption>
+    </figure>
+  </div>
 </section>
 
 <section class="section wrap citation" id="citation">

@@ -76,3 +76,22 @@ footer.wrap{display:flex;gap:1.25rem;border-top:1px solid var(--border);padding-
 .simulation-code pre{font-size:.83rem;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:950px){.simulation-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.simulation-code{grid-column:1/-1}}
 @media(max-width:600px){.simulation-grid{grid-template-columns:minmax(0,1fr)}}
+.mask-process{position:relative;aspect-ratio:4/3;background:#0c211a;overflow:hidden;border-radius:.3rem}
+.mask-process img{position:absolute;inset:0;height:100%}
+#optimization-trace{width:100%;height:auto;display:block;margin:.55rem 0;border-radius:.35rem;background:#0c211a}
+.process-action{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.55rem}
+.process-action small{color:#c9dfd3;line-height:1.3}
+.process-action button{flex:none;border:1px solid #739284;color:white;background:transparent;border-radius:.38rem;padding:.35rem .55rem;font-size:.82rem}
+.process-action button:disabled{opacity:.45;cursor:default}
+.rag-ranks{padding:0;list-style:none}
+.rag-ranks li{display:flex;justify-content:space-between;padding:.35rem .55rem;border-top:1px solid #547467}
+.rag-ranks .winner{color:#a3ebc2;font-weight:700}
+.deployment{padding:0 0 4rem;scroll-margin-top:1.25rem}
+.deployment-grid{display:grid;grid-template-columns:minmax(12rem,.9fr) minmax(0,2.25fr);gap:1rem;margin-top:1.3rem;align-items:start}
+.deployment-cards{display:grid;gap:.6rem}
+.deployment-cards button{display:flex;align-items:center;gap:.8rem;text-align:left;min-height:4.85rem;padding:.55rem;border:1px solid var(--border);border-radius:.55rem;color:var(--ink);background:white;font-weight:650}
+.deployment-cards button[aria-pressed="true"]{border-color:var(--green);background:#e8f1e8;color:var(--green)}
+.deployment-cards img{width:4.8rem;aspect-ratio:4/3;object-fit:cover;border-radius:.3rem}
+.deployment-video{margin:0}
+.deployment-video video{object-fit:contain}
+@media(max-width:670px){.deployment-grid{grid-template-columns:1fr}.deployment-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.deployment-cards button{flex-direction:column;align-items:flex-start;font-size:.86rem;line-height:1.2}.deployment-cards img{width:100%}}

@@ -2,7 +2,7 @@ const viewSelect = document.querySelector('#view-select');
 const panels = document.querySelectorAll('[data-view]');
 const recording = document.querySelector('#recording');
 const recordingStatus = document.querySelector('#recording-status');
-const recordings = { pot: 'Pot lid', basket: 'Basket', pour: 'Pouring' };
+const recordings = { pot: 'Fit the pot lid', basket: 'Place the object in the basket', pour: 'Pour into the bowl' };
 
 function selectRecording(key) {
   recording.pause();
@@ -18,8 +18,6 @@ function selectRecording(key) {
 viewSelect.addEventListener('change', () => {
   const view = viewSelect.value;
   for (const panel of panels) panel.hidden = panel.dataset.view !== view;
-  if (view === 'replay' && !recording.hasAttribute('src')) selectRecording('pot');
-  if (view !== 'replay') recording.pause();
 });
 
 for (const button of document.querySelectorAll('[data-recording]')) {
@@ -56,22 +54,63 @@ const supportRGB = document.querySelector('#support-rgb');
 const supportMask = document.querySelector('#support-mask');
 const supportEntries = { bowl: 'bowl', 'cup spout': 'cup-spout' };
 
-partQuery.addEventListener('change', () => {
+const ragButton = document.querySelector('#play-rag');
+const ragRanks = document.querySelector('#rag-ranks');
+const ragPair = document.querySelector('#rag-pair');
+const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let retrievalId = 0;
+
+function pause(duration) {
+  return new Promise(resolve => setTimeout(resolve, motion.matches ? 0 : duration));
+}
+
+async function playRetrieval() {
+  const id = ++retrievalId;
+  const query = partQuery.value;
+  ragRanks.replaceChildren();
+  ragPair.style.opacity = '.22';
+  const candidates = [];
+  partMatch.textContent = `Query · “${query}”`;
+  await pause(340);
+  if (id !== retrievalId) return;
+
   // GeometryParserMatcher.retrieve_desc counts keyword matches and keeps
   // the first database entry on ties. This exhibit contains two entries.
-  let bestMatch;
-  let bestScore = -1;
+  let winner;
   for (const description of Object.keys(supportEntries)) {
-    const score = description.split(' ').filter(word => partQuery.value.includes(word)).length;
-    if (score > bestScore) {
-      bestMatch = description;
-      bestScore = score;
-    }
+    const words = description.split(' ');
+    const matches = words.filter(word => query.includes(word));
+    const row = document.createElement('li');
+    const term = document.createElement('span');
+    const score = document.createElement('span');
+    term.textContent = description;
+    score.textContent = `${matches.length} keyword match${matches.length === 1 ? '' : 'es'}`;
+    row.append(term, score);
+    ragRanks.append(row);
+    candidates.push(row);
+    if (!winner || matches.length > winner.score) winner = { description, score: matches.length, row };
+    partMatch.textContent = `Scoring database entries · ${candidates.length}/${Object.keys(supportEntries).length}`;
+    if (!motion.matches) row.animate([{opacity: 0}, {opacity: 1}], 240);
+    await pause(280);
+    if (id !== retrievalId) return;
   }
-  const name = supportEntries[bestMatch];
+  winner.row.classList.add('winner');
+  partMatch.textContent = `Matched support entry · ${winner.description}`;
+  const name = supportEntries[winner.description];
   supportRGB.src = `${name}-rgb.jpg`;
-  supportRGB.alt = `RGB support image for ${bestMatch}`;
+  supportRGB.alt = `RGB support image for ${winner.description}`;
   supportMask.src = `${name}-mask.png`;
-  supportMask.alt = `Binary support mask for ${bestMatch}`;
-  partMatch.textContent = `Matched support entry · ${bestMatch}`;
+  supportMask.alt = `Binary support mask for ${winner.description}`;
+  await Promise.all([supportRGB.decode(), supportMask.decode()]).catch(() => {});
+  if (id !== retrievalId) return;
+  ragPair.style.opacity = '';
+  if (!motion.matches) ragPair.animate([{opacity: .22}, {opacity: 1}], 420);
+}
+
+partQuery.addEventListener('change', playRetrieval);
+ragButton.addEventListener('click', playRetrieval);
+document.querySelector('#open-rag').addEventListener('click', () => {
+  viewSelect.value = 'segmentation';
+  viewSelect.dispatchEvent(new Event('change'));
+  void playRetrieval();
 });
