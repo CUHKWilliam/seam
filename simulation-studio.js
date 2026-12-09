@@ -1,4 +1,4 @@
-import { centroidBinding } from './constraint-geometry.js?v=13';
+import { deriveStage, stageExpression } from './constraint-geometry.js?v=14';
 
 const task = document.querySelector('#simulation-task');
 const stages = document.querySelector('#simulation-stages');
@@ -13,7 +13,6 @@ const tracePhase = document.querySelector('#optimization-phase');
 const graspAxisNote = document.querySelector('#grasp-axis-note');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const code = document.querySelector('#simulation-code');
-const simulationGeometry = document.querySelector('#simulation-geometry');
 const result = document.querySelector('#simulation-result');
 const run = document.querySelector('#simulation-run');
 const ragSupportLink = document.querySelector('#rag-support-link');
@@ -119,11 +118,7 @@ function showStage(index, executed = false, solved) {
   } else if (!executed) {
     tracePhase.textContent = 'Press Run task to trace the solve.';
   }
-  code.textContent = stage.program;
-  simulationGeometry.textContent = [
-    centroidBinding('source', move.source),
-    centroidBinding('target', move.target),
-  ].filter(Boolean).join('\n');
+  code.textContent = stageExpression(deriveStage(stage.program));
   const pose = (solved || stage).goal.slice(0, 3).map(value => value.toFixed(3));
   const residuals = (solved || stage).cost.map(value => value.toExponential(2));
   const centerOffset = task.value === 'lid' ? recording.evidence.xy_error_m : null;
@@ -165,7 +160,7 @@ async function loadTask() {
   rgb.removeAttribute('src');
   rgb.removeAttribute('poster');
   rgb.load();
-  code.textContent = simulationGeometry.textContent = result.textContent = '';
+  code.textContent = result.textContent = '';
   status.textContent = 'Loading simulation…';
   try {
     loadingTrajectory ??= import('./trajectory-view.js?v=5')

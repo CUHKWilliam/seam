@@ -1,4 +1,4 @@
-import { centroidBinding } from './constraint-geometry.js?v=13';
+import { deriveStage, stageExpression, stageStart } from './constraint-geometry.js?v=14';
 
 const recording = document.querySelector('#recording');
 const recordingStatus = document.querySelector('#recording-status');
@@ -35,40 +35,11 @@ const assembly = document.querySelector('#pipeline-representation');
 const assemblyTask = document.querySelector('#assembly-task');
 const assemblyStatus = document.querySelector('#assembly-status');
 const expressionEl = document.querySelector('#expression');
-const bindingPanel = document.querySelector('#assembly-bindings');
-const bindingCode = document.querySelector('#assembly-geometry');
 const vocabChips = assembly.querySelectorAll('[data-vocab]');
 const grammarRows = assembly.querySelectorAll('[data-rule]');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let assemblyTimer;
 let assemblyVisible = false;
-
-function deriveStage(program) {
-  const [, source, target, offset] = program.match(/move_cost\(\s*('[^']+'), ('[^']+'),\s*relative_pos=(\[[^\]]+\])/);
-  const rotation = program.match(/rotate_cost\((get_pc\('[^']+'\)), (get_pc\('[^']+'\)), (-?\d+)\)/);
-  const steps = [];
-  if (rotation) {
-    steps.push(['sum', [], '⟨cost⟩', '⟨move cost⟩\ncost += ⟨rotation cost⟩']);
-  }
-  steps.push(
-    ['move', ['move_cost'], rotation ? '⟨move cost⟩' : '⟨cost⟩',
-      'move_cost(\n    ⟨source⟩, ⟨target⟩,\n    relative_pos=⟨offset⟩,\n)'],
-    ['centroid', ['get_pc', 'get_centroid'], '⟨source⟩', source, centroidBinding('source', source.slice(1, -1))],
-    ['centroid', ['get_pc', 'get_centroid'], '⟨target⟩', target, centroidBinding('target', target.slice(1, -1))],
-    ['offset', [], '⟨offset⟩', offset],
-  );
-  if (rotation) {
-    steps.push(
-      ['rotate', ['rotate_cost'], '⟨rotation cost⟩', 'rotate_cost(⟨body pc⟩, ⟨axis pc⟩, ⟨angle⟩)'],
-      ['pc', ['get_pc'], '⟨body pc⟩', rotation[1]],
-      ['pc', ['get_pc'], '⟨axis pc⟩', rotation[2]],
-      ['rotate', ['rotate_cost'], '⟨angle⟩', rotation[3]],
-    );
-  } else {
-    steps.push(['gripper', ['gripper_open'], '', '\ngripper_open()']);
-  }
-  return steps;
-}
 
 function renderAssembly(status, before, changed = '', after = '', rule = '', vocab = []) {
   assemblyStatus.textContent = status;
@@ -87,19 +58,11 @@ function startAssembly() {
   clearTimeout(assemblyTimer);
   const program = STAGE_PROGRAMS[assemblyTask.value];
   const steps = deriveStage(program);
-  const bindings = [];
-  function showBindings() {
-    bindingPanel.hidden = bindings.length === 0;
-    bindingCode.textContent = bindings.join('\n');
-  }
   if (reducedMotion.matches) {
-    bindings.push(...steps.map(step => step[4]).filter(Boolean));
-    showBindings();
-    renderAssembly('Complete stage program', program);
+    renderAssembly('Complete stage program', stageExpression(steps));
     return;
   }
-  showBindings();
-  let expression = 'cost = ⟨cost⟩';
+  let expression = stageStart;
   renderAssembly('Start with the stage cost rule', expression);
   if (!assemblyVisible) return;
   let index = 0;
@@ -110,18 +73,14 @@ function startAssembly() {
       assemblyTimer = setTimeout(startAssembly, 4300);
       return;
     }
-    const [rule, vocab, from, to, binding] = steps[index++];
-    if (binding) {
-      bindings.push(binding);
-      showBindings();
-    }
+    const [rule, vocab, from, to] = steps[index++];
     const at = from ? expression.indexOf(from) : expression.length;
     const before = expression.slice(0, at);
     const after = expression.slice(at + from.length);
-    const status = from ? from + ' → ' + to.trim().split('\n')[0] : 'Release after solving the cost';
+    const status = from ? from + ' → ' + to.trim().split('\n')[0] : 'Gripper action after solving the cost';
     renderAssembly(status, before, to, after, rule, vocab);
     expression = before + to + after;
-    assemblyTimer = setTimeout(advance, 1050);
+    assemblyTimer = setTimeout(advance, 820);
   }
   assemblyTimer = setTimeout(advance, 950);
 }
