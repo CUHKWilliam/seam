@@ -1,4 +1,4 @@
-import { centroidBinding, rotationBinding } from './constraint-geometry.js';
+import { centroidBinding } from './constraint-geometry.js?v=13';
 
 const recording = document.querySelector('#recording');
 const recordingStatus = document.querySelector('#recording-status');
@@ -26,7 +26,7 @@ recording.addEventListener('error', () => {
 });
 
 const STAGE_PROGRAMS = {
-  "pour": "cost = move_cost(\n    'cup spout', 'bowl center',\n    relative_pos=[0.0098, 0.0006, 0.2058],\n)\ncost += rotate_cost('cup body', 'cup spout', -80)",
+  "pour": "cost = move_cost(\n    'cup spout', 'bowl center',\n    relative_pos=[0.0098, 0.0006, 0.2058],\n)\ncost += rotate_cost(get_pc('cup body'), get_pc('cup spout'), -80)",
   "lid": "cost = move_cost(\n    'lid center', 'pot opening',\n    relative_pos=[0.0000, -0.0000, 0.0120],\n)\ngripper_open()",
   "basket": "cost = move_cost(\n    'object center', 'basket opening',\n    relative_pos=[0.0000, 0.0000, -0.0311],\n)\ngripper_open()"
 };
@@ -45,7 +45,7 @@ let assemblyVisible = false;
 
 function deriveStage(program) {
   const [, source, target, offset] = program.match(/move_cost\(\s*('[^']+'), ('[^']+'),\s*relative_pos=(\[[^\]]+\])/);
-  const rotation = program.match(/rotate_cost\(('[^']+'), ('[^']+'), (-?\d+)\)/);
+  const rotation = program.match(/rotate_cost\((get_pc\('[^']+'\)), (get_pc\('[^']+'\)), (-?\d+)\)/);
   const steps = [];
   if (rotation) {
     steps.push(['sum', [], '⟨cost⟩', '⟨move cost⟩\ncost += ⟨rotation cost⟩']);
@@ -59,10 +59,9 @@ function deriveStage(program) {
   );
   if (rotation) {
     steps.push(
-      ['rotate', ['rotate_cost'], '⟨rotation cost⟩', 'rotate_cost(⟨part⟩, ⟨axis part⟩, ⟨angle⟩)'],
-      ['rotate', ['rotate_cost'], '⟨part⟩', rotation[1]],
-      ['pc', ['get_pc'], '⟨axis part⟩', rotation[2],
-        rotationBinding(rotation[2].slice(1, -1))],
+      ['rotate', ['rotate_cost'], '⟨rotation cost⟩', 'rotate_cost(⟨body pc⟩, ⟨axis pc⟩, ⟨angle⟩)'],
+      ['pc', ['get_pc'], '⟨body pc⟩', rotation[1]],
+      ['pc', ['get_pc'], '⟨axis pc⟩', rotation[2]],
       ['rotate', ['rotate_cost'], '⟨angle⟩', rotation[3]],
     );
   } else {

@@ -347,7 +347,7 @@
     },
     {
       "title": "Tilt about cup spout",
-      "program": "cost = move_cost(\n    'cup spout', 'bowl center',\n    relative_pos=[0.0060, 0.0005, 0.1990],\n)\ncost += rotate_cost('cup body', 'cup spout', -40)",
+      "program": "cost = move_cost(\n    'cup spout', 'bowl center',\n    relative_pos=[0.0060, 0.0005, 0.1990],\n)\ncost += rotate_cost(get_pc('cup body'), get_pc('cup spout'), -40)",
       "start": 7.1,
       "end": 9.45,
       "solve_seconds": 1.4182962868362665,
@@ -445,7 +445,7 @@
     },
     {
       "title": "Pour into the bowl",
-      "program": "cost = move_cost(\n    'cup spout', 'bowl center',\n    relative_pos=[0.0098, 0.0006, 0.2058],\n)\ncost += rotate_cost('cup body', 'cup spout', -80)",
+      "program": "cost = move_cost(\n    'cup spout', 'bowl center',\n    relative_pos=[0.0098, 0.0006, 0.2058],\n)\ncost += rotate_cost(get_pc('cup body'), get_pc('cup spout'), -80)",
       "start": 9.45,
       "end": 12.35,
       "solve_seconds": 1.4300744608044624,

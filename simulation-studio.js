@@ -1,4 +1,4 @@
-import { centroidBinding, rotationBinding } from './constraint-geometry.js';
+import { centroidBinding } from './constraint-geometry.js?v=13';
 
 const task = document.querySelector('#simulation-task');
 const stages = document.querySelector('#simulation-stages');
@@ -123,7 +123,6 @@ function showStage(index, executed = false, solved) {
   simulationGeometry.textContent = [
     centroidBinding('source', move.source),
     centroidBinding('target', move.target),
-    rotation ? rotationBinding(move.source) : '',
   ].filter(Boolean).join('\n');
   const pose = (solved || stage).goal.slice(0, 3).map(value => value.toFixed(3));
   const residuals = (solved || stage).cost.map(value => value.toExponential(2));
@@ -174,7 +173,7 @@ async function loadTask() {
       .catch(() => null);
     const lid = task.value === 'lid';
     const capturePrefix = lid ? 'opening-' : (task.value === 'pour' ? 'spout-' : '');
-    const runFile = capturePrefix + 'run.json' + (lid ? '?v=11' : '');
+    const runFile = capturePrefix + 'run.json' + (lid ? '?v=11' : task.value === 'pour' ? '?v=13' : '');
     const responses = await Promise.all([fetch(dir + runFile), fetch(dir + capturePrefix + 'motion.json')]);
     if (responses.some(response => !response.ok)) throw new Error('The simulation recording could not be loaded.');
     const [data, captured, viewport] = await Promise.all([...responses.map(response => response.json()), loadingTrajectory]);
