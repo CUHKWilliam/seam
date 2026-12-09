@@ -156,3 +156,5 @@ footer.wrap{display:flex;gap:1.25rem;border-top:1px solid var(--border);padding-
 .rag-output{border-top:1px solid var(--border);margin-top:.75rem;padding-top:.4rem}
 .rag-output p{font-size:.9rem;color:var(--muted)}
 .rag-output .paper-panel{max-width:25rem}
+
+#grasp-axis-note[hidden]{display:none}

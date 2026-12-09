@@ -26,7 +26,7 @@ recording.addEventListener('error', () => {
 });
 
 const STAGE_PROGRAMS = {
-  "pour": "cost = move_cost(\n    'cup spout', 'bowl center',\n    relative_pos=[0.0000, 0.0000, 0.2000],\n)\ncost += rotate_cost('cup body', 'cup spout', -80)",
+  "pour": "cost = move_cost(\n    'cup spout', 'bowl center',\n    relative_pos=[0.0098, 0.0006, 0.2058],\n)\ncost += rotate_cost('cup body', 'cup spout', -80)",
   "lid": "cost = move_cost(\n    'lid center', 'pot opening',\n    relative_pos=[0.0000, -0.0000, 0.0120],\n)\ngripper_open()",
   "basket": "cost = move_cost(\n    'object center', 'basket opening',\n    relative_pos=[0.0000, 0.0000, -0.0311],\n)\ngripper_open()"
 };

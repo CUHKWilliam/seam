@@ -22,14 +22,14 @@ function cylinder(top, bottom, height, paint, open = false) {
   return node;
 }
 
-function vessel(radius, height, paint, tapered = false) {
+function vessel(radius, height, paint, tapered = false, floorThickness = .006, floorZ = -.5 * height) {
   const node = new THREE.Group();
   const bottom = tapered ? .76 * radius : radius;
   const side = cylinder(radius, bottom, height, paint, true);
   const inside = cylinder(.9 * radius, .91 * bottom, height, paint, true);
-  const floor = cylinder(bottom, bottom, .006, paint);
+  const floor = cylinder(bottom, bottom, floorThickness, paint);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(.955 * radius, .047 * radius, 10, 30), paint);
-  floor.position.z = -.5 * height;
+  floor.position.z = floorZ;
   rim.position.z = .5 * height;
   node.add(side, inside, floor, rim);
   return node;
@@ -48,8 +48,22 @@ function propsFor(task) {
     moving.add(box([.046, .046, .048], [0, 0, 0], green));
     target = vessel(.108, .125, blue, true);
   } else {
-    moving.add(vessel(.037, .088, green), box([.04, .023, .024], [-.053, 0, 0], green));
-    target = vessel(.099, .052, blue, true);
+    for (let segment = 0; segment < 16; segment++) {
+      const angle = segment * Math.PI / 8;
+      const lip = Math.cos(angle) >= .7 ? .028 : .044;
+      const wall = box([.008, .01353, lip + .044],
+        [.033 * Math.cos(angle), .033 * Math.sin(angle), (lip - .044) / 2], green);
+      wall.rotation.z = angle;
+      moving.add(wall);
+    }
+    const base = cylinder(.033, .033, .008, green);
+    base.position.z = -.044;
+    moving.add(base,
+      box([.022, .028, .054], [-.078, 0, .010], green),
+      box([.054, .018, .012], [-.055, 0, -.029], green),
+      box([.054, .018, .012], [-.055, 0, .029], green),
+      box([.014, .036, .006], [.037, 0, .025], material(0xff2984)));
+    target = vessel(.109, .052, blue, false, .020, -.020);
   }
   const objects = new THREE.Group();
   objects.add(moving, target);
@@ -65,10 +79,10 @@ function gripper(color, opacity = 1) {
   root.add(box([.053, .067, .031], [0, 0, -.048], paint), ...jaws);
   return {
     root,
-    set(pose, finger) {
+    set(pose, finger, closedPadCenter = .015) {
       root.position.fromArray(pose);
       root.quaternion.fromArray(pose, 3).normalize();
-      jaws[0].position.y = finger > 0 ? -.015 : -.027;
+      jaws[0].position.y = finger > 0 ? -closedPadCenter : -.027;
       jaws[1].position.y = -jaws[0].position.y;
     },
   };
@@ -197,19 +211,45 @@ export async function createTrajectoryView(host) {
   centerLine.renderOrder = 2;
   lidCenter.renderOrder = openingCenter.renderOrder = 3;
   const alignmentGuide = new THREE.Group();
-  alignmentGuide.add(centerLine, lidCenter, openingCenter);
+  const rotationAxis = line(0x52deff);
+  rotationAxis.material.depthTest = false;
+  rotationAxis.renderOrder = 4;
+  alignmentGuide.add(centerLine, lidCenter, openingCenter, rotationAxis);
   alignmentGuide.visible = false;
   scene.add(alignmentGuide);
+  const graspAxes = new THREE.Group();
+  const handleAxis = line(0xff2984);
+  const closingAxis = line(0x52deff);
+  for (const axis of [handleAxis, closingAxis]) {
+    axis.geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6), 3));
+    axis.material.depthTest = false;
+    axis.frustumCulled = false;
+    axis.renderOrder = 4;
+  }
+  graspAxes.add(handleAxis, closingAxis);
+  graspAxes.visible = false;
+  scene.add(graspAxes);
   for (const item of [trial.root, goal.root, candidates, measured]) item.visible = false;
   const particleGeo = new THREE.SphereGeometry(.0065, 10, 7);
   const particlePaint = material(0x409de9);
-  const particles = Array.from({length: 9}, () => new THREE.Mesh(particleGeo, particlePaint));
-  scene.add(...particles);
+  const particles = [];
   let props;
+  let activeTask;
   let lastFrame = -1;
   const direction = new THREE.Vector3();
   const flange = new THREE.Vector3();
   const gripperHousing = new THREE.Vector3();
+  const graspCenter = new THREE.Vector3();
+  const axisDirection = new THREE.Vector3();
+
+  function drawGraspAxis(line, direction, quaternion) {
+    axisDirection.fromArray(direction).applyQuaternion(quaternion).multiplyScalar(.04);
+    const axis = line.geometry.getAttribute('position');
+    const { x, y, z } = graspCenter;
+    axis.setXYZ(0, x - axisDirection.x, y - axisDirection.y, z - axisDirection.z);
+    axis.setXYZ(1, x + axisDirection.x, y + axisDirection.y, z + axisDirection.z);
+    axis.needsUpdate = true;
+  }
 
   function span(node, a, b) {
     direction.subVectors(b, a);
@@ -237,7 +277,7 @@ export async function createTrajectoryView(host) {
     mount.position.set(base.x, base.y, base.z / 2);
     mount.scale.y = base.z;
     mountFoot.position.set(base.x, base.y, .018);
-    actual.set(frame.gripper, frame.fingers);
+    actual.set(frame.gripper, frame.fingers, activeTask === 'pour' ? .0185 : .015);
     if (robotModel) {
       measuredRobotPose(robotModel, joints.map(node => node.position));
       flange.copy(joints[6].position).lerp(joints[7].position, .75);
@@ -250,8 +290,17 @@ export async function createTrajectoryView(host) {
       node.position.fromArray(pose);
       node.quaternion.fromArray(pose, 3).normalize();
     }
+    if (graspAxes.visible) {
+      props.moving.localToWorld(graspCenter.set(-.078, 0, .010));
+      drawGraspAxis(handleAxis, [0, 0, 1], props.moving.quaternion);
+      drawGraspAxis(closingAxis, [0, 1, 0], actual.root.quaternion);
+    }
     if (alignmentGuide.visible) {
-      lidCenter.position.fromArray(frame.object);
+      if (activeTask === 'pour') {
+        props.moving.localToWorld(lidCenter.position.set(.037, 0, .025));
+      } else {
+        lidCenter.position.fromArray(frame.object);
+      }
       const lid = lidCenter.position;
       const opening = openingCenter.position;
       centerPositions.setXYZ(0, lid.x, lid.y, lid.z);
@@ -266,11 +315,27 @@ export async function createTrajectoryView(host) {
   }
 
   return {
-    setAlignmentTarget(point) {
+    setGraspAxes(visible) {
+      graspAxes.visible = visible;
+    },
+    setAlignmentTarget(point, axis) {
       alignmentGuide.visible = Boolean(point);
-      if (point) openingCenter.position.fromArray(point);
+      rotationAxis.visible = Boolean(point && axis);
+      if (!point) return;
+      openingCenter.position.fromArray(point);
+      if (axis) {
+        const direction = new THREE.Vector3().fromArray(axis).normalize();
+        updateLine(rotationAxis, [-.085, .085].map(distance =>
+          openingCenter.position.clone().addScaledVector(direction, distance)));
+      }
     },
     setTask(task, frame) {
+      activeTask = task;
+      while (particles.length < frame.particles.length) {
+        const particle = new THREE.Mesh(particleGeo, particlePaint);
+        particles.push(particle);
+        scene.add(particle);
+      }
       if (props) {
         const materials = new Set();
         props.objects.traverse(node => {

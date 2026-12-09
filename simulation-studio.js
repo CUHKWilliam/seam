@@ -10,6 +10,7 @@ const maskPhase = document.querySelector('#mask-phase');
 const maskLegend = document.querySelector('#mask-legend');
 const trajectoryHost = document.querySelector('#trajectory-view');
 const tracePhase = document.querySelector('#optimization-phase');
+const graspAxisNote = document.querySelector('#grasp-axis-note');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const code = document.querySelector('#simulation-code');
 const simulationGeometry = document.querySelector('#simulation-geometry');
@@ -36,6 +37,9 @@ const history = new Map();
 
 function maskSummary(stage) {
   const [movingPixels, targetPixels] = stage.mask_pixels;
+  if (task.value === 'pour' && stage.input.semantic.move.source === 'cup spout' && !movingPixels) {
+    return 'Cup spout occluded in this camera · See the spout axis in the 3D view';
+  }
   if (task.value !== 'lid') return `${movingPixels} moving-part px · ${targetPixels} receptacle px`;
   return targetPixels ? `${targetPixels} visible rim px · MuJoCo geometry` : 'Rim occluded by the lid';
 }
@@ -102,6 +106,9 @@ function showStage(index, executed = false, solved) {
     ? move.target_xyz.map((value, axis) => value + move.offset[axis])
     : (lidAlignment ? move.target_xyz : null);
   trajectory?.setAlignmentTarget(target, rotation?.axis);
+  const grasp = pour && index === 1;
+  trajectory?.setGraspAxes(grasp);
+  graspAxisNote.hidden = !grasp;
   if (!executed) {
     rgb.currentTime = stage.start;
     trajectory?.showStage(motionCapture.frames[frameNumber(stage.start)]);
@@ -162,7 +169,7 @@ async function loadTask() {
   code.textContent = simulationGeometry.textContent = result.textContent = '';
   status.textContent = 'Loading simulation…';
   try {
-    loadingTrajectory ??= import('./trajectory-view.js?v=4')
+    loadingTrajectory ??= import('./trajectory-view.js?v=5')
       .then(({ createTrajectoryView }) => createTrajectoryView(trajectoryHost))
       .catch(() => null);
     const lid = task.value === 'lid';
