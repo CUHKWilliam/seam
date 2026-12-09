@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SEAM, a compositional intermediate representation and retrieval-based part segmentation for VLM-based robot manipulation. CVPR 2026.">
 <title>SEAM · Rethinking Intermediate Representation</title>
-<link rel="stylesheet" href="style.css?v=4">
-<script type="module" src="studio.js?v=4"></script>
-<script type="module" src="simulation-studio.js?v=4"></script>
+<link rel="stylesheet" href="style.css?v=5">
+<script type="module" src="studio.js?v=5"></script>
+<script type="module" src="simulation-studio.js?v=5"></script>
 </head>
 <body>
 <header class="bar">
@@ -37,20 +37,55 @@
     <article class="pipeline-card" id="pipeline-representation">
       <div class="pipeline-copy">
         <p class="label">Pipeline Step 1 · Representation</p>
-        <h3>Compositional cost vocabulary</h3>
-        <p>The placement stage combines axis alignment and relative position using SEAM’s typed vocabulary instead of raw keypoint code.</p>
-        <div class="controls light-controls" role="group" aria-label="Cost term">
-          <button type="button" data-cost="axis" aria-pressed="true">Axis alignment</button>
-          <button type="button" data-cost="move" aria-pressed="false">Relative position</button>
-          <button type="button" data-cost="sum" aria-pressed="false">Combined cost</button>
+        <h3>Vocabulary <i>V</i> &amp; Typed Grammar <i>G</i></h3>
+        <p>SEAM factors manipulation into a concise vocabulary <i>V</i> of 11 primitives and context-free grammar rules <i>G</i> (Table 1 &amp; Appendix). Watch how the VLM selects words from <i>V</i> and composes them via <i>G</i>.</p>
+        <div class="vg-block">
+          <div class="vg-heading">Vocabulary <i>V</i></div>
+          <div class="vocab-chips" id="vocab-chips" aria-label="SEAM Vocabulary V">
+            <span class="vchip vchip-geo" data-vocab="get_axis">get_axis</span>
+            <span class="vchip vchip-geo" data-vocab="get_centroid">get_centroid</span>
+            <span class="vchip vchip-geo" data-vocab="get_height">get_height</span>
+            <span class="vchip vchip-geo" data-vocab="get_gripper_pos">get_gripper_pos</span>
+            <span class="vchip vchip-cost" data-vocab="move_cost">move_cost</span>
+            <span class="vchip vchip-cost" data-vocab="parallel_cost">parallel_cost</span>
+            <span class="vchip vchip-cost" data-vocab="perpendicular_cost">perpendicular_cost</span>
+            <span class="vchip vchip-cost" data-vocab="rotate_cost">rotate_cost</span>
+            <span class="vchip vchip-cost" data-vocab="orbit_cost">orbit_cost</span>
+            <span class="vchip vchip-grip" data-vocab="gripper_close">gripper_close</span>
+            <span class="vchip vchip-grip" data-vocab="gripper_open">gripper_open</span>
+          </div>
         </div>
-        <pre><code id="expression">parallel_cost(
-    get_axis("pen"),
-    get_axis("penholder")
-)</code></pre>
-        <p id="expression-detail" aria-live="polite">Two object-part axes supply the vectors for an orientation cost.</p>
+        <div class="vg-block">
+          <div class="vg-heading">Grammar <i>G</i> (Production Rules)</div>
+          <ol class="grammar-rules" id="grammar-rules" aria-label="SEAM Grammar G">
+            <li data-rule="sum"><code>cost → cost + cost</code><span>compose multiple stage costs</span></li>
+            <li data-rule="axis"><code>get_axis(obj) → vec</code><span>extract principal part axis</span></li>
+            <li data-rule="centroid"><code>get_centroid(obj) → pt</code><span>extract 3D part centroid</span></li>
+            <li data-rule="offset"><code>pt → pt ± offset</code><span>apply clearance / target offset</span></li>
+            <li data-rule="parallel"><code>parallel_cost(vec, vec) → cost</code><span>align two part axes</span></li>
+            <li data-rule="move"><code>move_cost(pt, pt) → cost</code><span>translate part to target point</span></li>
+            <li data-rule="rotate"><code>rotate_cost(obj, vec, θ) → cost</code><span>tilt / rotate around axis</span></li>
+            <li data-rule="gripper"><code>gripper_open() / gripper_close()</code><span>actuate end-effector</span></li>
+          </ol>
+        </div>
       </div>
-      <figure class="paper-panel"><img loading="lazy" src="main_result_analysis.png" alt="The paper compares intermediate representations for moving a pen over the holder"><figcaption>Pen insertion comparison from the paper.</figcaption></figure>
+      <div class="assembly-stage">
+        <div class="assembly-toolbar">
+          <label class="query-label" for="assembly-task">Task derivation
+            <select id="assembly-task" class="light-select">
+              <option value="pen">Pen insertion</option>
+              <option value="lid">Fit pot lid</option>
+              <option value="pour">Pour into bowl</option>
+            </select>
+          </label>
+          <button id="play-assembly" type="button" class="light-button">Play assembly</button>
+        </div>
+        <p id="assembly-status" class="assembly-status" role="status">Step through how <i>V</i> assembles via <i>G</i>.</p>
+        <ol id="derivation-steps" class="derivation-steps" aria-label="Grammar derivation trace"></ol>
+        <div class="vg-heading">Assembled SEAM Stage Program</div>
+        <pre class="assembly-code"><code id="expression"></code></pre>
+        <p class="vg-compare"><strong>Why CFG?</strong> High-level APIs (Instruct2Act) require 20+ task-specific skills; low-level keypoints (ReKep / OmniManip) lack semantic structure. SEAM composes 11 typed primitives across all tasks.</p>
+      </div>
     </article>
 
     <article class="pipeline-card" id="pipeline-rag">
