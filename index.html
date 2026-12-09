@@ -6,8 +6,8 @@
 <meta name="description" content="SEAM, a compositional intermediate representation and retrieval-based part segmentation for VLM-based robot manipulation. CVPR 2026.">
 <title>SEAM · Rethinking Intermediate Representation</title>
 <link rel="stylesheet" href="style.css?v=7">
-<script type="module" src="studio.js?v=7"></script>
-<script type="module" src="simulation-studio.js?v=8"></script>
+<script type="module" src="studio.js?v=9"></script>
+<script type="module" src="simulation-studio.js?v=9"></script>
 </head>
 <body>
 <header class="bar">
@@ -92,10 +92,16 @@
         <h3>From a part phrase to a query mask</h3>
         <label class="query-label" for="part-query">1 · Part phrase from the stage constraint</label>
         <select id="part-query" class="light-select">
-          <option value="cup spout">cup spout</option>
-          <option value="the handle of the cup">the handle of the cup</option>
-          <option value="the body of the bowl">the body of the bowl</option>
-          <option value="the bottom of the cup">the bottom of the cup</option>
+          <optgroup label="Retrieval and segmentation">
+            <option value="cup spout">cup spout</option>
+            <option value="teapot opening">teapot opening</option>
+            <option value="flower stem">flower stem</option>
+          </optgroup>
+          <optgroup label="Retrieval examples">
+            <option value="the handle of the cup">cup handle</option>
+            <option value="the body of the bowl">bowl</option>
+            <option value="the bottom of the cup">cup bottom</option>
+          </optgroup>
         </select>
         <h4>2 · Retrieve from the support bank</h4>
         <p id="part-match" role="status"></p>
@@ -112,8 +118,8 @@
           <h4>3 · Segment the part in the query image</h4>
           <p>DCAMA uses the support images and their masks to locate the requested part in the query scene.</p>
           <figure class="paper-panel">
-            <img loading="lazy" src="query-cup-spout-seam.png" alt="SEAM query result with the cup's pouring edge highlighted in red">
-            <figcaption>Query RGB with SEAM's predicted cup-spout mask · Fig. 3</figcaption>
+            <img alt="">
+            <figcaption></figcaption>
           </figure>
         </div>
       </div>

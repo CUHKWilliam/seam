@@ -59,11 +59,11 @@ function showStage(index, executed = false, solved) {
       };
     } else if (task.value === 'lid') {
       entry = {
-        query: 'the body of the bowl',
-        img1: 'segm_case_study.png',
-        img2: 'support-bowl-1.jpg',
-        label: 'RAG support bank · opening & receptacle grounding ↑',
-        sub: 'Inspect Support Bank retrieval & teapot-opening transfer in the pipeline',
+        query: 'teapot opening',
+        img1: 'support-teapot-opening-paper-1.png',
+        img2: 'support-teapot-opening-paper-2.png',
+        label: 'RAG support bank · teapot opening ↑',
+        sub: 'Teapot-opening support RGB and masks',
       };
     } else {
       entry = {

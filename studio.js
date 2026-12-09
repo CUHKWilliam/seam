@@ -120,16 +120,21 @@ assemblyObserver.observe(expressionEl);
 startAssembly();
 
 // SEAM RAG Support Bank D = {(K_i, P_i)} matching Section 3.4 & seam/perception.py
+function paperCase(key, aliases, slug) {
+  return {
+    key, aliases,
+    queryResult: `query-${slug}-seam.png`,
+    shots: [1, 2].map(number => ({
+      img: `support-${slug}-paper-${number}.png`,
+      caption: `Support ${number} · RGB and binary mask`,
+    })),
+  };
+}
+
 const SUPPORT_BANK = [
-  {
-    key: 'cup spout',
-    aliases: ['cup spout', 'spout of cup', 'cup pouring lip'],
-    totalShots: 10,
-    shots: [
-      { img: 'support-cup-spout-paper-1.png', caption: 'Support 1 · RGB and binary mask' },
-      { img: 'support-cup-spout-paper-2.png', caption: 'Support 2 · RGB and binary mask' },
-    ],
-  },
+  { ...paperCase('cup spout', ['cup spout', 'spout of cup', 'cup pouring lip'], 'cup-spout'), totalShots: 10 },
+  paperCase('teapot opening', ['teapot opening', 'opening of teapot', 'teapot mouth'], 'teapot-opening'),
+  paperCase('flower stem', ['flower stem', 'stem of flower'], 'flower-stem'),
   {
     key: 'cup handle',
     aliases: ['cup handle', 'handle of cup', 'mug handle'],
@@ -213,6 +218,8 @@ function scoreEntry(query, entry) {
 const partQuery = document.querySelector('#part-query');
 const partMatch = document.querySelector('#part-match');
 const ragOutput = document.querySelector('#rag-output');
+const queryResult = ragOutput.querySelector('img');
+const queryCaption = ragOutput.querySelector('figcaption');
 const ragRanks = document.querySelector('#rag-ranks');
 const ragPair = document.querySelector('#rag-pair');
 const bankMeta = document.querySelector('#support-bank-meta');
@@ -245,7 +252,7 @@ async function playRetrieval(animate = true) {
     const left = document.createElement('span');
     const right = document.createElement('span');
     const shotWord = item.entry.totalShots === 1 ? 'shot' : 'shots';
-    left.textContent = `${item.entry.key} (${item.entry.totalShots} ${shotWord})`;
+    left.textContent = item.entry.totalShots ? `${item.entry.key} (${item.entry.totalShots} ${shotWord})` : item.entry.key;
     right.textContent = `overlap ${item.overlap} · edit dist ${item.dist}`;
     row.append(left, right);
     if (i === 0) row.classList.add('winner');
@@ -259,8 +266,10 @@ async function playRetrieval(animate = true) {
 
   const winner = scored[0];
   partMatch.textContent = `Matched bank entry “${winner.entry.key}” (alias “${winner.alias}”, edit dist ${winner.dist})`;
-  const shotCount = `Showing ${winner.entry.shots.length} of ${winner.entry.totalShots} support images`;
-  bankMeta.textContent = winner.entry.key === 'cup spout'
+  const shotCount = winner.entry.totalShots
+    ? `Showing ${winner.entry.shots.length} of ${winner.entry.totalShots} support images`
+    : `Showing ${winner.entry.shots.length} published support pairs`;
+  bankMeta.textContent = winner.entry.queryResult
     ? `${shotCount} · RGB and binary mask examples from the appendix`
     : `${shotCount} · Green shows the binary support mask`;
 
@@ -283,7 +292,12 @@ async function playRetrieval(animate = true) {
     await pause(750);
     if (id !== retrievalId) return;
   }
-  if (winner.entry.key === 'cup spout') {
+  if (winner.entry.queryResult) {
+    queryResult.src = winner.entry.queryResult;
+    queryResult.alt = `SEAM query image with the predicted ${winner.entry.key} mask highlighted in red`;
+    queryCaption.textContent = `Query RGB with SEAM's predicted ${winner.entry.key} mask · Fig. 3`;
+    await queryResult.decode().catch(() => {});
+    if (id !== retrievalId) return;
     ragOutput.hidden = false;
     if (animate && !motion.matches) ragOutput.animate([{ opacity: 0 }, { opacity: 1 }], 360);
   }
