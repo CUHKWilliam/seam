@@ -105,3 +105,24 @@ footer.wrap{display:flex;gap:1.25rem;border-top:1px solid var(--border);padding-
 .trace-actual{--legend:#39d898}
 .solver-result-title{margin-top:.8rem}
 .simulation-code small{color:#c9dfd3}
+.pipeline-demos{display:grid;gap:1.25rem;margin-top:1.75rem}
+.pipeline-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:1.25rem;align-items:start;padding:1.25rem;background:white;border:1px solid var(--border);border-radius:.75rem;scroll-margin-top:1.25rem}
+.pipeline-copy p,.pipeline-copy .steps{color:var(--muted);margin:.7rem 0}
+.pipeline-copy .steps{padding-left:1.25rem}
+.light-controls button{border:1px solid var(--border);color:var(--ink);background:var(--paper);border-radius:.38rem;padding:.4rem .65rem;font-size:.88rem}
+.light-controls button[aria-pressed="true"]{color:white;background:var(--green);border-color:var(--green);font-weight:700}
+.query-label{display:block;font-weight:700;font-size:.9rem;margin-bottom:.35rem}
+.light-select{color:var(--ink);background:var(--paper);border:1px solid var(--border)}
+.light-button{border:1px solid var(--green)!important;color:var(--green)!important;background:white!important;font-weight:650}
+.light-ranks li{border-top:1px solid var(--border);color:var(--muted)}
+.light-ranks .winner{color:var(--green);font-weight:700}
+.pipeline-link{display:inline-block;margin-top:.55rem;font-size:.9rem;font-weight:650}
+.run-button{background:var(--bright)!important;color:var(--dark)!important;border-color:var(--bright)!important;font-weight:700;padding:.45rem 1.05rem!important}
+.rag-support-link{display:flex;align-items:center;gap:.65rem;margin-top:.65rem;padding:.5rem .6rem;border-radius:.45rem;background:#0c211a;border:1px solid #4d6e60;text-decoration:none;color:white;transition:border-color .15s ease}
+.rag-support-link:hover{border-color:var(--bright)}
+.rag-support-thumbs{display:grid;grid-template-columns:repeat(2,3.1rem);gap:.3rem;flex:none}
+.rag-support-thumbs img{width:3.1rem;aspect-ratio:4/3;object-fit:contain;background:#eef5ef;border-radius:.22rem}
+.rag-support-copy{display:grid;gap:.12rem;min-width:0}
+.rag-support-copy strong{font-size:.84rem;color:var(--bright);line-height:1.25}
+.rag-support-copy small{font-size:.75rem;color:#c9dfd3;line-height:1.25}
+@media(max-width:780px){.pipeline-card{grid-template-columns:1fr}}

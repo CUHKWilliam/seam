@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SEAM, a compositional intermediate representation and retrieval-based part segmentation for VLM-based robot manipulation. CVPR 2026.">
 <title>SEAM · Rethinking Intermediate Representation</title>
-<link rel="stylesheet" href="style.css">
-<script type="module" src="studio.js"></script>
-<script type="module" src="simulation-studio.js"></script>
+<link rel="stylesheet" href="style.css?v=2">
+<script type="module" src="studio.js?v=2"></script>
+<script type="module" src="simulation-studio.js?v=2"></script>
 </head>
 <body>
 <header class="bar">
@@ -25,71 +25,21 @@
 </section>
 
 <section class="wrap section" id="method">
-  <p class="label">Method</p><h2>From a part name to a gripper pose</h2>
+  <p class="label">Method · Paper Pipeline</p><h2>From a part name to a gripper pose</h2>
   <figure class="figure"><img loading="lazy" src="pipeline_v5.png" alt="SEAM pipeline from instruction and observation through program generation, support retrieval, segmentation and robot execution"></figure>
   <div class="method-grid">
-    <article><h3>Compose the representation</h3><p>The VLM combines typed operations such as <code>get_axis</code>, <code>get_centroid</code> and <code>parallel_cost</code>. A task stage can add multiple costs to express alignment and placement together.</p></article>
-    <article><h3>Ground the named parts</h3><p>Match each part phrase against database aliases using edit distance. Retrieve the corresponding RGB and mask pairs, then transfer their masks to the query image with a few-shot matcher.</p></article>
-    <article><h3>Solve the geometry</h3><p>Optimize gripper rotation and translation over fixed and moving part point clouds. The objective combines the program's costs with penalties on pose changes.</p></article>
+    <article><h3>1. Compose the representation</h3><p>The VLM combines typed operations such as <code>get_axis</code>, <code>get_centroid</code> and <code>parallel_cost</code>. A task stage can add multiple costs to express alignment and placement together.</p></article>
+    <article><h3>2. Ground parts via RAG</h3><p>Match each part phrase against database aliases using edit distance and keyword overlap. Retrieve the support RGB and mask pairs, then transfer their masks to the query image with a few-shot matcher.</p></article>
+    <article><h3>3. Solve the geometry</h3><p>Optimize gripper rotation and translation over fixed and moving part point clouds. The objective combines the program's costs with penalties on pose changes.</p></article>
   </div>
-  <p class="lineage">GeoManip and SEAM both solve geometric costs. SEAM changes how the VLM expresses those costs and how the system finds the object parts they reference. <a href="https://geoconstraintmanip.github.io/">GeoManip project</a></p>
-</section>
 
-<section class="studio-band section" id="studio">
-<div class="wrap">
-  <p class="label">Interactive Studio</p><h2>Explore SEAM on the UR5</h2>
-  <p class="subtle">Follow the constraint program, part masks and measured robot execution for each simulation stage.</p>
-  <div class="studio">
-    <div class="selector"><label for="view-select">View</label>
-      <select id="view-select" autocomplete="off">
-        <option value="solver">Simulation workbench</option>
-        <option value="representation">Representation · Pen insertion</option>
-        <option value="segmentation">RAG · Support retrieval</option>
-      </select>
-    </div>
-    <section class="simulation-panel" data-view="solver">
-      <div class="simulation-toolbar">
-        <label>Task
-          <select id="simulation-task" autocomplete="off">
-            <option value="lid">Fit the pot lid</option>
-            <option value="basket">Place the object in the basket</option>
-            <option value="pour">Pour into the bowl</option>
-          </select>
-        </label>
-        <div class="controls" role="group" aria-label="Execution controls">
-          <button id="simulation-run" type="button" disabled>Run task</button>
-          <button id="simulation-step" type="button" disabled>Run stage</button>
-          <button id="simulation-reset" type="button" disabled>Reset</button>
-          <button id="open-rag" type="button">Watch RAG retrieval</button>
-        </div>
-      </div>
-      <nav class="simulation-stages controls" id="simulation-stages" aria-label="Task stages"></nav>
-      <p id="simulation-status" role="status">Loading simulation…</p>
-      <div class="simulation-grid">
-        <figure class="trajectory-panel"><figcaption>Optimization and execution · 3D</figcaption>
-          <div id="trajectory-view" class="trajectory-view"></div>
-          <div class="trajectory-legend"><span class="trace-trial">Best candidate</span><span class="trace-goal">Solved goal</span><span class="trace-actual">Measured path</span><span>Drag to orbit</span></div>
-          <div class="process-action"><small id="optimization-phase">Run a stage to trace the solve.</small><button id="replay-optimization" type="button" disabled>Replay optimization</button></div>
-        </figure>
-        <figure><figcaption>Simulation RGB</figcaption><video id="simulation-rgb" muted playsinline preload="metadata" aria-label="Measured MuJoCo execution"></video></figure>
-        <figure>
-          <figcaption>Part segmentation</figcaption>
-          <div class="mask-process">
-            <img id="simulation-mask-rgb" alt="RGB before this stage">
-            <img id="simulation-mask" alt="MuJoCo part mask overlay">
-          </div>
-          <div class="process-action"><small id="mask-phase">MuJoCo geom IDs</small><button id="play-mask" type="button" disabled>Replay</button></div>
-          <p>Green shows the moving part. Blue shows the receptacle.</p>
-        </figure>
-        <section class="simulation-code"><h3>SEAM stage constraint</h3><pre><code id="simulation-code"></code></pre>
-          <small>Executed simulation program. Part names bind to MuJoCo geometry. Offsets are in meters. The adapter also constrains the signed wrist frame.</small>
-          <a class="studio-link" href="https://github.com/CUHKWilliam/SEAM-release/blob/main/seam/vocabulary.py">Repository cost vocabulary</a>
-          <h3 class="solver-result-title">Solver result</h3><pre id="simulation-result"></pre></section>
-      </div>
-    </section>
-    <section class="studio-panel" data-view="representation" hidden>
-      <div class="panel-copy"><h3>Align the pen with the holder</h3><p>The placement stage combines axis alignment and relative position. These are illustrative expressions using the paper’s vocabulary.</p>
-        <div class="controls" role="group" aria-label="Cost term">
+  <div class="pipeline-demos">
+    <article class="pipeline-card" id="pipeline-representation">
+      <div class="pipeline-copy">
+        <p class="label">Pipeline Step 1 · Representation</p>
+        <h3>Compositional cost vocabulary</h3>
+        <p>The placement stage combines axis alignment and relative position using SEAM’s typed vocabulary instead of raw keypoint code.</p>
+        <div class="controls light-controls" role="group" aria-label="Cost term">
           <button type="button" data-cost="axis" aria-pressed="true">Axis alignment</button>
           <button type="button" data-cost="move" aria-pressed="false">Relative position</button>
           <button type="button" data-cost="sum" aria-pressed="false">Combined cost</button>
@@ -101,19 +51,25 @@
         <p id="expression-detail" aria-live="polite">Two object-part axes supply the vectors for an orientation cost.</p>
       </div>
       <figure class="paper-panel"><img loading="lazy" src="main_result_analysis.png" alt="The paper compares intermediate representations for moving a pen over the holder"><figcaption>Pen insertion comparison from the paper.</figcaption></figure>
-    </section>
-    <section class="studio-panel" data-view="segmentation" hidden>
-      <div class="panel-copy"><h3>Retrieve part examples</h3>
-        <ol class="steps"><li>Use the part phrase from the SEAM program.</li><li>Retrieve RGB and mask examples for the matched database description.</li><li>Use support-to-query feature matching to predict the opening mask.</li></ol>
-        <p>Try keyword retrieval on two entries from the GitHub database. The paper describes edit distance for alias retrieval. This repository snapshot counts matching keywords.</p>
-        <label for="part-query">Part phrase</label>
-        <select id="part-query">
+    </article>
+
+    <article class="pipeline-card" id="pipeline-rag">
+      <div class="pipeline-copy">
+        <p class="label">Pipeline Step 2 · RAG Part Segmentation</p>
+        <h3>Support image retrieval for part grounding</h3>
+        <ol class="steps">
+          <li>Take the named part phrase from the SEAM stage constraint.</li>
+          <li>Match the phrase against the support database to retrieve RGB and binary mask examples.</li>
+          <li>Transfer the support mask to the query observation via few-shot feature matching.</li>
+        </ol>
+        <label class="query-label" for="part-query">Part phrase</label>
+        <select id="part-query" class="light-select">
           <option value="the body of the bowl">the body of the bowl</option>
           <option value="the cup spout">the cup spout</option>
         </select>
-        <div class="process-action"><p id="part-match" role="status">Ready to retrieve support examples.</p><button id="play-rag" type="button">Play retrieval</button></div>
-        <ol id="rag-ranks" class="rag-ranks" aria-label="Database keyword scores"></ol>
-        <a class="studio-link" href="https://github.com/CUHKWilliam/SEAM-release/blob/main/seam/perception.py">SupportRetriever source</a>
+        <div class="process-action"><p id="part-match" role="status">Ready to retrieve support examples.</p><button id="play-rag" type="button" class="light-button">Play retrieval</button></div>
+        <ol id="rag-ranks" class="rag-ranks light-ranks" aria-label="Database keyword scores"></ol>
+        <a class="pipeline-link" href="https://github.com/CUHKWilliam/SEAM-release/blob/main/seam/perception.py">SupportRetriever source</a>
       </div>
       <div class="segmentation-evidence">
         <div class="support-pair" id="rag-pair">
@@ -122,8 +78,64 @@
         </div>
         <figure class="paper-panel"><img loading="lazy" src="segm_case_study.png" alt="Teapot opening localization and resulting lid placement for SEAM and comparison methods"><figcaption>Paper case study showing the matcher output and resulting lid placement.</figcaption></figure>
       </div>
-    </section>
+    </article>
+  </div>
 
+  <p class="lineage">GeoManip and SEAM both solve geometric costs. SEAM changes how the VLM expresses those costs and how the system finds the object parts they reference. <a href="https://geoconstraintmanip.github.io/">GeoManip project</a> · <a href="https://github.com/CUHKWilliam/GeoManip-release">GeoManip-release</a></p>
+</section>
+
+<section class="studio-band section" id="studio">
+<div class="wrap">
+  <p class="label">Interactive Studio · Simulation</p><h2>Explore SEAM on the UR5</h2>
+  <p class="subtle">Select a task and press Run task to watch the SEAM constraint program, part segmentation, live solver optimization, and measured MuJoCo execution.</p>
+  <div class="studio">
+    <section class="simulation-panel">
+      <div class="simulation-toolbar">
+        <label>Task
+          <select id="simulation-task" autocomplete="off">
+            <option value="lid">Fit the pot lid</option>
+            <option value="basket">Place the object in the basket</option>
+            <option value="pour">Pour into the bowl</option>
+          </select>
+        </label>
+        <div class="controls" role="group" aria-label="Execution controls">
+          <button id="simulation-run" type="button" class="run-button" disabled>Run task</button>
+        </div>
+      </div>
+      <nav class="simulation-stages controls" id="simulation-stages" aria-label="Task stages"></nav>
+      <p id="simulation-status" role="status">Loading simulation…</p>
+      <div class="simulation-grid">
+        <figure class="trajectory-panel"><figcaption>Optimization and execution · 3D</figcaption>
+          <div id="trajectory-view" class="trajectory-view"></div>
+          <div class="trajectory-legend"><span class="trace-trial">Best candidate</span><span class="trace-goal">Solved goal</span><span class="trace-actual">Measured path</span><span>Drag to orbit</span></div>
+          <div class="process-action"><small id="optimization-phase">Press Run task to trace the solve.</small><button id="replay-optimization" type="button" disabled>Replay optimization</button></div>
+        </figure>
+        <figure><figcaption>Simulation RGB</figcaption><video id="simulation-rgb" muted playsinline preload="metadata" aria-label="Measured MuJoCo execution"></video></figure>
+        <figure>
+          <figcaption>Part segmentation · RAG grounding</figcaption>
+          <div class="mask-process">
+            <img id="simulation-mask-rgb" alt="RGB before this stage">
+            <img id="simulation-mask" alt="MuJoCo part mask overlay">
+          </div>
+          <div class="process-action"><small id="mask-phase">MuJoCo geom IDs</small><button id="play-mask" type="button" disabled>Replay</button></div>
+          <p>Green shows the moving part. Blue shows the receptacle.</p>
+          <a class="rag-support-link" id="rag-support-link" href="#pipeline-rag">
+            <div class="rag-support-thumbs">
+              <img id="sim-support-rgb" src="bowl-rgb.jpg" alt="Retrieved support RGB">
+              <img id="sim-support-mask" src="bowl-mask.png" alt="Retrieved support mask">
+            </div>
+            <div class="rag-support-copy">
+              <strong id="rag-support-label">RAG support image demo ↑</strong>
+              <small>See how part phrases retrieve support RGB + mask pairs in the pipeline</small>
+            </div>
+          </a>
+        </figure>
+        <section class="simulation-code"><h3>SEAM stage constraint</h3><pre><code id="simulation-code"></code></pre>
+          <small>Executed simulation program. Part names bind to MuJoCo geometry. Offsets are in meters. The adapter also constrains the signed wrist frame.</small>
+          <a class="studio-link" href="https://github.com/CUHKWilliam/SEAM-release/blob/main/seam/vocabulary.py">Repository cost vocabulary</a>
+          <h3 class="solver-result-title">Solver result</h3><pre id="simulation-result"></pre></section>
+      </div>
+    </section>
   </div>
 </div>
 </section>

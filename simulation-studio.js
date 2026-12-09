@@ -13,9 +13,10 @@ const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const code = document.querySelector('#simulation-code');
 const result = document.querySelector('#simulation-result');
 const run = document.querySelector('#simulation-run');
-const step = document.querySelector('#simulation-step');
-const reset = document.querySelector('#simulation-reset');
-const view = document.querySelector('#view-select');
+const ragSupportLink = document.querySelector('#rag-support-link');
+const simSupportRGB = document.querySelector('#sim-support-rgb');
+const simSupportMask = document.querySelector('#sim-support-mask');
+const ragSupportLabel = document.querySelector('#rag-support-label');
 
 let recording;
 let directory;
@@ -39,6 +40,16 @@ function showStage(index, executed = false, solved) {
   maskRGB.src = directory + stage.mask.replace('-mask.jpg', '-rgb.jpg');
   mask.src = directory + stage.mask;
   maskPhase.textContent = `${stage.mask_pixels[0]} moving-part px · ${stage.mask_pixels[1]} receptacle px`;
+  if (ragSupportLink) {
+    const isCupStage = task.value === 'pour' && index < 3;
+    const entry = isCupStage
+      ? { query: 'the cup spout', img: 'cup-spout-rgb.jpg', mask: 'cup-spout-mask.png', label: 'RAG support · “the cup spout” ↑' }
+      : { query: 'the body of the bowl', img: 'bowl-rgb.jpg', mask: 'bowl-mask.png', label: 'RAG support · “the body of the bowl” ↑' };
+    ragSupportLink.dataset.query = entry.query;
+    simSupportRGB.src = entry.img;
+    simSupportMask.src = entry.mask;
+    ragSupportLabel.textContent = entry.label;
+  }
   if (!executed) trajectory?.showStage(motionCapture.frames[frameNumber(stage.start)]);
   if (history.has(index) && !executed) {
     const trace = history.get(index);
@@ -67,8 +78,6 @@ function endPlayback() {
 function ready(message = 'Ready to replay the optimized simulation trace.') {
   status.textContent = message;
   run.disabled = false;
-  step.disabled = false;
-  reset.disabled = false;
   playMask.disabled = false;
   replayOptimization.disabled = false;
 }
@@ -78,7 +87,7 @@ async function loadTask() {
   const id = ++loadId;
   directory = new URL(`simulation-${task.value}-`, document.baseURI).href;
   const dir = directory;
-  run.disabled = step.disabled = reset.disabled = true;
+  run.disabled = true;
   stages.replaceChildren();
   history.clear();
   trajectoryHost.setAttribute("aria-busy", "true");
@@ -210,7 +219,7 @@ async function play(start, stop) {
   const id = playbackId;
   const stage = recording.stages[start];
   showStage(start);
-  run.disabled = step.disabled = replayOptimization.disabled = true;
+  run.disabled = replayOptimization.disabled = true;
   status.textContent = `Optimizing · ${stage.title}`;
   try {
     const [solved] = await Promise.all([solveStage(stage, id), animateMask()]);
@@ -275,7 +284,7 @@ replayOptimization.addEventListener('click', async () => {
   const id = playbackId;
   const index = activeStage;
   const stage = recording.stages[index];
-  run.disabled = step.disabled = replayOptimization.disabled = true;
+  run.disabled = replayOptimization.disabled = true;
   status.textContent = `Tracing optimization · ${stage.title}`;
   try {
     const trace = history.get(index) || (await solveStage(stage, id)).trace;
@@ -291,18 +300,5 @@ replayOptimization.addEventListener('click', async () => {
   }
 });
 run.addEventListener('click', () => play(0, recording.stages.length - 1));
-step.addEventListener('click', () => play(activeStage, activeStage));
-reset.addEventListener('click', () => {
-  endPlayback();
-  rgb.currentTime = 0;
-  showStage(0);
-  ready();
-});
 task.addEventListener('change', loadTask);
-view.addEventListener('change', () => {
-  if (view.value !== 'solver') {
-    endPlayback();
-    if (recording) ready();
-  }
-});
 loadTask();

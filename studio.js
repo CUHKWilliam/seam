@@ -1,5 +1,3 @@
-const viewSelect = document.querySelector('#view-select');
-const panels = document.querySelectorAll('[data-view]');
 const recording = document.querySelector('#recording');
 const recordingStatus = document.querySelector('#recording-status');
 const recordings = { pot: 'Fit the pot lid', basket: 'Place the object in the basket', pour: 'Pour into the bowl' };
@@ -14,11 +12,6 @@ function selectRecording(key) {
     button.setAttribute('aria-pressed', String(button.dataset.recording === key));
   }
 }
-
-viewSelect.addEventListener('change', () => {
-  const view = viewSelect.value;
-  for (const panel of panels) panel.hidden = panel.dataset.view !== view;
-});
 
 for (const button of document.querySelectorAll('[data-recording]')) {
   button.addEventListener('click', () => {
@@ -57,6 +50,8 @@ const supportEntries = { bowl: 'bowl', 'cup spout': 'cup-spout' };
 const ragButton = document.querySelector('#play-rag');
 const ragRanks = document.querySelector('#rag-ranks');
 const ragPair = document.querySelector('#rag-pair');
+const ragSection = document.querySelector('#pipeline-rag');
+const ragSupportLink = document.querySelector('#rag-support-link');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let retrievalId = 0;
 
@@ -74,8 +69,6 @@ async function playRetrieval() {
   await pause(340);
   if (id !== retrievalId) return;
 
-  // GeometryParserMatcher.retrieve_desc counts keyword matches and keeps
-  // the first database entry on ties. This exhibit contains two entries.
   let winner;
   for (const description of Object.keys(supportEntries)) {
     const words = description.split(' ');
@@ -90,7 +83,7 @@ async function playRetrieval() {
     candidates.push(row);
     if (!winner || matches.length > winner.score) winner = { description, score: matches.length, row };
     partMatch.textContent = `Scoring database entries · ${candidates.length}/${Object.keys(supportEntries).length}`;
-    if (!motion.matches) row.animate([{opacity: 0}, {opacity: 1}], 240);
+    if (!motion.matches) row.animate([{ opacity: 0 }, { opacity: 1 }], 240);
     await pause(280);
     if (id !== retrievalId) return;
   }
@@ -104,13 +97,17 @@ async function playRetrieval() {
   await Promise.all([supportRGB.decode(), supportMask.decode()]).catch(() => {});
   if (id !== retrievalId) return;
   ragPair.style.opacity = '';
-  if (!motion.matches) ragPair.animate([{opacity: .22}, {opacity: 1}], 420);
+  if (!motion.matches) ragPair.animate([{ opacity: .22 }, { opacity: 1 }], 420);
 }
 
 partQuery.addEventListener('change', playRetrieval);
 ragButton.addEventListener('click', playRetrieval);
-document.querySelector('#open-rag').addEventListener('click', () => {
-  viewSelect.value = 'segmentation';
-  viewSelect.dispatchEvent(new Event('change'));
+ragSupportLink?.addEventListener('click', event => {
+  event.preventDefault();
+  const desired = ragSupportLink.dataset.query;
+  if (desired && Array.from(partQuery.options).some(opt => opt.value === desired)) {
+    partQuery.value = desired;
+  }
+  ragSection?.scrollIntoView({ behavior: motion.matches ? 'auto' : 'smooth', block: 'start' });
   void playRetrieval();
 });
