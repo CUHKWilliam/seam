@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SEAM, a compositional intermediate representation and retrieval-based part segmentation for VLM-based robot manipulation. CVPR 2026.">
 <title>SEAM · Rethinking Intermediate Representation</title>
-<link rel="stylesheet" href="style.css?v=3">
-<script type="module" src="studio.js?v=3"></script>
-<script type="module" src="simulation-studio.js?v=3"></script>
+<link rel="stylesheet" href="style.css?v=4">
+<script type="module" src="studio.js?v=4"></script>
+<script type="module" src="simulation-studio.js?v=4"></script>
 </head>
 <body>
 <header class="bar">
@@ -59,8 +59,8 @@
         <h3>Support Bank &amp; Levenshtein Retrieval</h3>
         <ol class="steps">
           <li>Take the named part phrase <code>desc</code> from the SEAM stage constraint.</li>
-          <li>Score <code>desc</code> against every alias set <code>K_i</code> in the Support Bank <code>D = {(K_i, P_i)}</code> using Levenshtein edit distance + token overlap.</li>
-          <li>Retrieve the N-shot support pairs <code>P_i = {(I_S^j, M_S^j)}</code> and transfer their masks onto the query image with DCAMA.</li>
+          <li>Score <code>desc</code> against every alias set <i>K</i><sub>i</sub> in the Support Bank <i>D</i> = {(<i>K</i><sub>i</sub>, <i>P</i><sub>i</sub>)} using Levenshtein edit distance and content-word overlap.</li>
+          <li>Retrieve the N-shot support pairs <i>P</i><sub>i</sub> = {(<i>I</i><sub>S</sub><sup>j</sup>, <i>M</i><sub>S</sub><sup>j</sup>)} and transfer their masks onto the query image with DCAMA.</li>
         </ol>
         <label class="query-label" for="part-query">Part phrase from SEAM constraint</label>
         <select id="part-query" class="light-select">
@@ -74,7 +74,7 @@
         <a class="pipeline-link" href="https://github.com/CUHKWilliam/SEAM-release/blob/main/seam/perception.py">SupportRetriever source</a>
       </div>
       <div class="segmentation-evidence">
-        <div class="support-bank-header"><strong>Retrieved N-shot support pairs (RGB + mask overlay)</strong><small id="support-bank-meta">Green overlay highlights the binary support mask M_S^j on I_S^j</small></div>
+        <div class="support-bank-header"><strong>Retrieved N-shot support pairs (RGB + mask overlay)</strong><small id="support-bank-meta">Green overlay highlights the binary support mask on each support image</small></div>
         <div class="support-strip" id="rag-pair">
           <figure class="paper-panel"><img id="support-shot-1" loading="lazy" src="support-cup-spout-1.jpg" alt="Support shot 1 with mask overlay"><figcaption>Shot 1 · I_S¹ + M_S¹</figcaption></figure>
           <figure class="paper-panel"><img id="support-shot-2" loading="lazy" src="support-cup-spout-2.jpg" alt="Support shot 2 with mask overlay"><figcaption>Shot 2 · I_S² + M_S²</figcaption></figure>
@@ -112,7 +112,7 @@
         <figure class="trajectory-panel"><figcaption>Optimization and execution · 3D</figcaption>
           <div id="trajectory-view" class="trajectory-view"></div>
           <div class="trajectory-legend"><span class="trace-trial">Best candidate</span><span class="trace-goal">Solved goal</span><span class="trace-actual">Measured path</span><span>Drag to orbit</span></div>
-          <div class="process-action"><small id="optimization-phase">Press Run task to trace the solve.</small><button id="replay-optimization" type="button" disabled>Replay optimization</button></div>
+          <div class="process-action"><small id="optimization-phase">Press Run task to trace the solve.</small></div>
         </figure>
         <figure><figcaption>Simulation RGB</figcaption><video id="simulation-rgb" muted playsinline preload="metadata" aria-label="Measured MuJoCo execution"></video></figure>
         <figure>
@@ -121,16 +121,16 @@
             <img id="simulation-mask-rgb" alt="RGB before this stage">
             <img id="simulation-mask" alt="MuJoCo part mask overlay">
           </div>
-          <div class="process-action"><small id="mask-phase">MuJoCo geom IDs</small><button id="play-mask" type="button" disabled>Replay</button></div>
+          <div class="process-action"><small id="mask-phase">MuJoCo geom IDs</small></div>
           <p>Green shows the moving part. Blue shows the receptacle.</p>
           <a class="rag-support-link" id="rag-support-link" href="#pipeline-rag">
             <div class="rag-support-thumbs">
-              <img id="sim-support-1" src="support-bowl-1.jpg" alt="Retrieved support shot 1">
-              <img id="sim-support-2" src="support-bowl-2.jpg" alt="Retrieved support shot 2">
+              <img id="sim-support-1" src="support-cup-spout-1.jpg" alt="Retrieved support shot 1">
+              <img id="sim-support-2" src="support-cup-spout-2.jpg" alt="Retrieved support shot 2">
             </div>
             <div class="rag-support-copy">
-              <strong id="rag-support-label">RAG support bank · “the body of the bowl” ↑</strong>
-              <small>Click to inspect Support Bank retrieval &amp; mask transfer in the pipeline</small>
+              <strong id="rag-support-label">Inspect RAG Support Bank ↑</strong>
+              <small id="rag-support-sub">See how part phrases retrieve support RGB + mask pairs in the pipeline</small>
             </div>
           </a>
         </figure>

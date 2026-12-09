@@ -109,20 +109,21 @@ function levenshtein(a, b) {
 }
 
 function normalizePhrase(text) {
-  return text.toLowerCase().replace(/\b(the|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  return text.toLowerCase().replace(/\b(the|a|an|of|on|in|to)\b/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 function scoreEntry(query, entry) {
   const qNorm = normalizePhrase(query);
-  const qTokens = new Set(qNorm.split(' '));
+  const qTokens = new Set(qNorm.split(' ').filter(Boolean));
+  const qCanonical = [...qTokens].sort().join(' ');
   let bestDist = Infinity;
   let bestOverlap = -1;
   let bestAlias = entry.key;
   for (const alias of entry.aliases) {
     const aNorm = normalizePhrase(alias);
-    const aTokens = aNorm.split(' ');
+    const aTokens = aNorm.split(' ').filter(Boolean);
     const overlap = aTokens.filter(t => qTokens.has(t)).length;
-    const dist = levenshtein(qNorm, aNorm);
+    const dist = Math.min(levenshtein(qNorm, aNorm), levenshtein(qCanonical, [...aTokens].sort().join(' ')));
     if (overlap > bestOverlap || (overlap === bestOverlap && dist < bestDist)) {
       bestOverlap = overlap;
       bestDist = dist;
@@ -165,7 +166,8 @@ async function playRetrieval(animate = true) {
     const row = document.createElement('li');
     const left = document.createElement('span');
     const right = document.createElement('span');
-    left.textContent = `${item.entry.key} (${item.entry.totalShots} shots)`;
+    const shotWord = item.entry.totalShots === 1 ? 'shot' : 'shots';
+    left.textContent = `${item.entry.key} (${item.entry.totalShots} ${shotWord})`;
     right.textContent = `overlap ${item.overlap} · edit dist ${item.dist}`;
     row.append(left, right);
     if (i === 0) row.classList.add('winner');
@@ -178,8 +180,8 @@ async function playRetrieval(animate = true) {
   }
 
   const winner = scored[0];
-  partMatch.textContent = `Matched bank entry K_i = “${winner.entry.key}” (alias “${winner.alias}”, edit dist ${winner.dist})`;
-  bankMeta.textContent = `Showing ${winner.entry.shots.length} of ${winner.entry.totalShots} support pairs in database/${winner.entry.key}/ (green = binary mask M_S^j)`;
+  partMatch.textContent = `Matched bank entry “${winner.entry.key}” (alias “${winner.alias}”, edit dist ${winner.dist})`;
+  bankMeta.textContent = `Showing ${winner.entry.shots.length} of ${winner.entry.totalShots} support pairs in database/${winner.entry.key}/ (green = binary support mask)`;
 
   ragPair.replaceChildren();
   for (const shot of winner.entry.shots) {

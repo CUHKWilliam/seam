@@ -5,10 +5,8 @@ const rgb = document.querySelector('#simulation-rgb');
 const mask = document.querySelector('#simulation-mask');
 const maskRGB = document.querySelector('#simulation-mask-rgb');
 const maskPhase = document.querySelector('#mask-phase');
-const playMask = document.querySelector('#play-mask');
 const trajectoryHost = document.querySelector('#trajectory-view');
 const tracePhase = document.querySelector('#optimization-phase');
-const replayOptimization = document.querySelector('#replay-optimization');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const code = document.querySelector('#simulation-code');
 const result = document.querySelector('#simulation-result');
@@ -17,6 +15,7 @@ const ragSupportLink = document.querySelector('#rag-support-link');
 const simSupport1 = document.querySelector('#sim-support-1');
 const simSupport2 = document.querySelector('#sim-support-2');
 const ragSupportLabel = document.querySelector('#rag-support-label');
+const ragSupportSub = document.querySelector('#rag-support-sub');
 
 let recording;
 let directory;
@@ -43,23 +42,50 @@ function showStage(index, executed = false, solved) {
   if (ragSupportLink) {
     let entry;
     if (task.value === 'pour' && index < 3) {
-      entry = { query: 'the handle of the cup', img1: 'support-cup-handle-1.jpg', img2: 'support-cup-spout-1.jpg', label: 'RAG support bank · “the handle of the cup” ↑' };
+      entry = {
+        query: 'the handle of the cup',
+        img1: 'support-cup-handle-1.jpg',
+        img2: 'support-cup-spout-1.jpg',
+        label: 'RAG support bank · “the handle of the cup” ↑',
+        sub: 'Matched support pair for grasping the cup handle',
+      };
     } else if (task.value === 'pour') {
-      entry = { query: 'the spout of the cup', img1: 'support-cup-spout-1.jpg', img2: 'support-cup-spout-2.jpg', label: 'RAG support bank · “the spout of the cup” ↑' };
+      entry = {
+        query: 'the spout of the cup',
+        img1: 'support-cup-spout-1.jpg',
+        img2: 'support-cup-spout-2.jpg',
+        label: 'RAG support bank · “the spout of the cup” ↑',
+        sub: 'Matched N-shot spout lip masks for pouring alignment',
+      };
+    } else if (task.value === 'lid') {
+      entry = {
+        query: 'the body of the bowl',
+        img1: 'segm_case_study.png',
+        img2: 'support-bowl-1.jpg',
+        label: 'RAG support bank · opening & receptacle grounding ↑',
+        sub: 'Inspect Support Bank retrieval & teapot-opening transfer in the pipeline',
+      };
     } else {
-      entry = { query: 'the body of the bowl', img1: 'support-bowl-1.jpg', img2: 'support-bowl-2.jpg', label: 'RAG support bank · “the body of the bowl” ↑' };
+      entry = {
+        query: 'the body of the bowl',
+        img1: 'support-bowl-1.jpg',
+        img2: 'support-bowl-2.jpg',
+        label: 'RAG support bank · receptacle grounding ↑',
+        sub: 'Inspect Support Bank retrieval & mask transfer in the pipeline',
+      };
     }
     ragSupportLink.dataset.query = entry.query;
     simSupport1.src = entry.img1;
     simSupport2.src = entry.img2;
     ragSupportLabel.textContent = entry.label;
+    if (ragSupportSub) ragSupportSub.textContent = entry.sub;
   }
   if (!executed) trajectory?.showStage(motionCapture.frames[frameNumber(stage.start)]);
   if (history.has(index) && !executed) {
     const trace = history.get(index);
     drawTrace(trace, trace.length, stage.goal);
   } else if (!executed) {
-    tracePhase.textContent = 'Run a stage to trace the solve.';
+    tracePhase.textContent = 'Press Run task to trace the solve.';
   }
   code.textContent = stage.program;
   const pose = (solved || stage).goal.slice(0, 3).map(value => value.toFixed(3));
@@ -82,8 +108,6 @@ function endPlayback() {
 function ready(message = 'Ready to replay the optimized simulation trace.') {
   status.textContent = message;
   run.disabled = false;
-  playMask.disabled = false;
-  replayOptimization.disabled = false;
 }
 
 async function loadTask() {
@@ -95,7 +119,6 @@ async function loadTask() {
   stages.replaceChildren();
   history.clear();
   trajectoryHost.setAttribute("aria-busy", "true");
-  playMask.disabled = replayOptimization.disabled = true;
   maskRGB.removeAttribute('src');
   mask.removeAttribute('src');
   rgb.removeAttribute('src');
@@ -223,7 +246,7 @@ async function play(start, stop) {
   const id = playbackId;
   const stage = recording.stages[start];
   showStage(start);
-  run.disabled = replayOptimization.disabled = true;
+  run.disabled = true;
   status.textContent = `Optimizing · ${stage.title}`;
   try {
     const [solved] = await Promise.all([solveStage(stage, id), animateMask()]);
@@ -282,27 +305,6 @@ if ('requestVideoFrameCallback' in rgb) {
   rgb.addEventListener('timeupdate', updatePlayback);
 }
 rgb.addEventListener('ended', updatePlayback);
-playMask.addEventListener('click', () => void animateMask());
-replayOptimization.addEventListener('click', async () => {
-  endPlayback();
-  const id = playbackId;
-  const index = activeStage;
-  const stage = recording.stages[index];
-  run.disabled = replayOptimization.disabled = true;
-  status.textContent = `Tracing optimization · ${stage.title}`;
-  try {
-    const trace = history.get(index) || (await solveStage(stage, id)).trace;
-    if (playbackId !== id) return;
-    history.set(index, trace);
-    await animateTrace(trace, stage.goal, id);
-    if (playbackId === id) ready('Optimization trace complete.');
-  } catch (error) {
-    if (playbackId !== id) return;
-    worker?.terminate();
-    worker = undefined;
-    ready(error.message);
-  }
-});
 run.addEventListener('click', () => play(0, recording.stages.length - 1));
 task.addEventListener('change', loadTask);
 loadTask();
