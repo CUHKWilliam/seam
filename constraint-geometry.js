@@ -4,7 +4,9 @@ export function deriveStage(program) {
   const [, source, target, offset] = program.match(
     /move_cost\(\s*('[^']+'), ('[^']+'),\s*relative_pos=(\[[^\]]+\])/,
   );
-  const rotation = program.match(/rotate_cost\(get_pc\(('[^']+')\), get_pc\(('[^']+')\), (-?\d+)\)/);
+  // Older Studio recordings store both part names inside get_pc calls.
+  const rotation = program.match(/rotate_cost\(get_pc\(('[^']+')\), get_pc\(('[^']+')\), (-?\d+(?:\.\d+)?)\)/)
+    ?? program.match(/rotate_cost\(('[^']+'), get_axis\(get_point_cloud\(('[^']+'), -2\)\), (-?\d+(?:\.\d+)?)\)/);
   const gripper = program.match(/\n(gripper_(open|close)\(\))$/);
   const steps = [];
   if (rotation) {
@@ -24,9 +26,10 @@ export function deriveStage(program) {
   if (rotation) {
     const [, body, spout, angle] = rotation;
     steps.push(
-      ['rotate', ['rotate_cost'], '⟨rotation cost⟩', 'rotate_cost(⟨body part⟩, ⟨axis part⟩, ⟨angle⟩)'],
+      ['rotate', ['rotate_cost'], '⟨rotation cost⟩', 'rotate_cost(⟨body part⟩, ⟨axis vector⟩, ⟨angle⟩)'],
       ['rotate', ['rotate_cost'], '⟨body part⟩', body],
-      ['rotate', ['rotate_cost'], '⟨axis part⟩', spout],
+      ['axis', ['get_axis'], '⟨axis vector⟩', 'get_axis(⟨reference cloud⟩)'],
+      ['pc', ['get_pc'], '⟨reference cloud⟩', `get_point_cloud(${spout}, -2)`],
       ['rotate', ['rotate_cost'], '⟨angle⟩', angle],
     );
   }

@@ -6,8 +6,8 @@
 <meta name="description" content="SEAM, a compositional intermediate representation and retrieval-based part segmentation for VLM-based robot manipulation. CVPR 2026.">
 <title>SEAM · Rethinking Intermediate Representation</title>
 <link rel="stylesheet" href="style.css?v=12">
-<script type="module" src="studio.js?v=18"></script>
-<script type="module" src="simulation-studio.js?v=18"></script>
+<script type="module" src="studio.js?v=19"></script>
+<script type="module" src="simulation-studio.js?v=19"></script>
 </head>
 <body>
 <header class="bar">
@@ -61,13 +61,13 @@
           <ol class="grammar-rules" id="grammar-rules" aria-label="SEAM Grammar G">
             <li data-rule="sum"><code>cost → cost + cost</code><span>compose multiple stage costs</span></li>
             <li data-rule="pc"><code>get_pc(part, t) → pc</code><span>read the part point cloud, current (−1) or reference (−2)</span></li>
-            <li data-rule="axis"><code>get_axis(pc) → vec</code><span>extract the point cloud’s principal axis</span></li>
+            <li data-rule="axis"><code>get_axis(pc) → vec</code><span>extract the principal axis through the point cloud centroid</span></li>
             <li data-rule="centroid"><code>get_centroid(pc) → pt</code><span>extract 3D part centroid</span></li>
             <li data-rule="gripper-point"><code>get_gripper_pos() → pt</code><span>read the current gripper point</span></li>
             <li data-rule="offset"><code>pt + vec → pt</code><span>apply a target offset</span></li>
             <li data-rule="parallel"><code>parallel_cost(vec, vec) → cost</code><span>align two part axes</span></li>
             <li data-rule="move"><code>move_cost(pt, pt) → cost</code><span>translate part to target point</span></li>
-            <li data-rule="rotate"><code>rotate_cost(body_part, axis_part, angle_deg) → cost</code><span>score rotation of the body around the named part’s axis</span></li>
+            <li data-rule="rotate"><code>rotate_cost(obj: str, axis_part: vec, angle: float) → cost</code><span>score rotation by an angle in degrees around the given axis</span></li>
             <li data-rule="gripper"><code>gripper_open() / gripper_close()</code><span>actuate end-effector</span></li>
           </ol>
         </div>

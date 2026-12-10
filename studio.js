@@ -1,4 +1,4 @@
-import { deriveStage, stageExpression, stageStart } from './constraint-geometry.js?v=18';
+import { deriveStage, stageExpression, stageStart } from './constraint-geometry.js?v=19';
 
 const recording = document.querySelector('#recording');
 const recordingStatus = document.querySelector('#recording-status');
@@ -26,7 +26,7 @@ recording.addEventListener('error', () => {
 });
 
 const STAGE_PROGRAMS = {
-  "pour": "cost = move_cost(\n    'cup spout', 'bowl center',\n    relative_pos=[0.0098, 0.0006, 0.2058],\n)\ncost += rotate_cost(get_pc('cup body'), get_pc('cup spout'), -80)",
+  "pour": "cost = move_cost(\n    'cup spout', 'bowl center',\n    relative_pos=[0.0098, 0.0006, 0.2058],\n)\ncost += rotate_cost('cup body', get_axis(get_point_cloud('cup spout', -2)), -80)",
   "lid": "cost = move_cost(\n    'lid center', 'teapot opening',\n    relative_pos=[0.0000, -0.0000, 0.0120],\n)\ngripper_open()",
   "basket": "cost = move_cost(\n    'object center', 'basket opening',\n    relative_pos=[0.0000, 0.0000, -0.0311],\n)\ngripper_open()"
 };

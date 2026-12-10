@@ -1,4 +1,4 @@
-import { deriveStage, stageExpression } from './constraint-geometry.js?v=18';
+import { deriveStage, stageExpression } from './constraint-geometry.js?v=19';
 
 const task = document.querySelector('#simulation-task');
 const stages = document.querySelector('#simulation-stages');
