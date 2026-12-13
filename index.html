@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SEAM, a compositional intermediate representation and retrieval-based part segmentation for VLM-based robot manipulation. CVPR 2026.">
 <title>SEAM · Rethinking Intermediate Representation</title>
-<link rel="stylesheet" href="style.css?v=12">
-<script type="module" src="studio.js?v=19"></script>
-<script type="module" src="simulation-studio.js?v=19"></script>
+<link rel="stylesheet" href="style.css?v=20">
+<script type="module" src="studio.js?v=20"></script>
+<script type="module" src="simulation-studio.js?v=20"></script>
 </head>
 <body>
 <header class="bar">
   <a class="brand" href="#top">SEAM</a>
-  <nav aria-label="Page sections"><a href="#method">Method</a><a href="#studio">Studio</a><a href="#results">Results</a><a href="#real-world">Real world</a><a href="#citation">Citation</a></nav>
+  <nav aria-label="Page sections"><a href="#real-world">Real world</a><a href="#method">Method</a><a href="#studio">Studio</a><a href="#results">Results</a><a href="#citation">Citation</a></nav>
 </header>
 <main id="top">
 <section class="hero wrap">
@@ -21,10 +21,33 @@
   <p class="authors"><a href="https://cuhkwilliam.github.io/">Weiliang Tang</a>, Jialin Gao, Jia-Hui Pan, Gang Wang, Li Erran Li, Yun-Hui Liu, Mingyu Ding, Pheng-Ann Heng, Chi-Wing Fu</p>
   <p class="intro">SEAM gives a vision-language model a compact vocabulary for describing how object parts should move. It combines those operations into geometric costs and grounds the named parts with retrieval-augmented segmentation.</p>
   <div class="actions"><a class="button primary" href="https://openaccess.thecvf.com/content/CVPR2026/papers/Tang_Rethinking_Intermediate_Representation_for_VLM-based_Robot_Manipulation_CVPR_2026_paper.pdf">Read the paper</a><a class="button" href="#studio">Explore the Studio</a><a class="button" href="https://github.com/CUHKWilliam/SEAM-release">GitHub</a></div>
-  <figure class="figure hero-figure"><img src="teaserv3.png" alt="Comparing task-specific skills, SEAM vocabulary and grammar, and lower-level keypoint code"><figcaption>SEAM uses the same vocabulary to compose constraints for different manipulation tasks.</figcaption></figure>
+</section>
+
+<section class="wrap deployment" id="real-world">
+  <h2>Real-world deployment</h2>
+  <div class="deployment-grid">
+    <div class="deployment-cards" role="group" aria-label="Select a real-world video">
+      <button type="button" data-recording="pot" aria-pressed="true"><img src="seam-pot.jpg" loading="lazy" alt=""><span>Fit the pot lid</span></button>
+      <button type="button" data-recording="basket" aria-pressed="false"><img src="seam-basket.jpg" loading="lazy" alt=""><span>Place the object in the basket</span></button>
+      <button type="button" data-recording="pour" aria-pressed="false"><img src="seam-pour.jpg" loading="lazy" alt=""><span>Pour into the bowl</span></button>
+    </div>
+    <figure class="deployment-video">
+      <video id="recording" aria-label="Fit the pot lid" poster="seam-pot.jpg" src="seam-pot.mp4" controls playsinline preload="none"></video>
+      <figcaption id="recording-status" aria-live="polite">Fit the pot lid</figcaption>
+    </figure>
+  </div>
 </section>
 
 <section class="wrap section" id="method">
+  <p class="label">One task · Three representations</p>
+  <h2>Pour water into a bowl</h2>
+  <div class="method-grid comparison">
+    <article><h3>High-level skill</h3><code>pour(cup, bowl)</code><p>A single skill hides the choice of pouring axis and clearance.</p></article>
+    <article><h3>SEAM</h3><code>move_cost(…) + rotate_cost(…)</code><p>Position the spout above the bowl and rotate the cup around the spout axis.</p></article>
+    <article><h3>Low-level geometry</h3><code>R @ (p − pivot) + pivot</code><p>Specify the pivot, transform individual points and measure their residuals.</p></article>
+  </div>
+  <figure class="figure hero-figure"><img src="teaserv3.png" alt="Comparing task-specific skills, SEAM vocabulary and grammar, and lower-level keypoint code"><figcaption>SEAM uses the same vocabulary to compose constraints for different manipulation tasks.</figcaption></figure>
+
   <p class="label">Method · Paper Pipeline</p><h2>From a part name to a gripper pose</h2>
   <figure class="figure"><img loading="lazy" src="pipeline_v5.png" alt="SEAM pipeline from instruction and observation through program generation, support retrieval, segmentation and robot execution"></figure>
   <div class="method-grid">
@@ -38,7 +61,7 @@
       <div class="pipeline-copy">
         <p class="label">Pipeline Step 1 · Representation</p>
         <h3>Vocabulary <i>V</i> &amp; Typed Grammar <i>G</i></h3>
-        <p>SEAM factors manipulation into a concise vocabulary <i>V</i> and context-free grammar rules <i>G</i> (Table 1 &amp; Appendix). Watch how the VLM selects words from <i>V</i> and composes them via <i>G</i>.</p>
+        <p>SEAM factors manipulation into a concise vocabulary <i>V</i> and context-free grammar rules <i>G</i> (Table 1 &amp; Appendix). Follow a recorded stage as the animation assembles its typed constraints.</p>
         <div class="vg-block">
           <div class="vg-heading">Vocabulary <i>V</i></div>
           <div class="vocab-chips" id="vocab-chips" aria-label="SEAM Vocabulary V">
@@ -60,7 +83,7 @@
           <div class="vg-heading">Grammar <i>G</i> (Production Rules)</div>
           <ol class="grammar-rules" id="grammar-rules" aria-label="SEAM Grammar G">
             <li data-rule="sum"><code>cost → cost + cost</code><span>compose multiple stage costs</span></li>
-            <li data-rule="pc"><code>get_pc(part, t) → pc</code><span>read the part point cloud, current (−1) or reference (−2)</span></li>
+            <li data-rule="pc"><code>get_pc(part, t) → pc</code><span>read a candidate (−1) or a saved reference cloud</span></li>
             <li data-rule="axis"><code>get_axis(pc) → vec</code><span>extract the principal axis through the point cloud centroid</span></li>
             <li data-rule="centroid"><code>get_centroid(pc) → pt</code><span>extract 3D part centroid</span></li>
             <li data-rule="gripper-point"><code>get_gripper_pos() → pt</code><span>read the current gripper point</span></li>
@@ -74,16 +97,16 @@
       </div>
       <div class="assembly-stage">
         <div class="assembly-toolbar">
-          <label class="query-label" for="assembly-task">Task derivation
-            <select id="assembly-task" class="light-select">
-              <option value="pour">Pour into bowl · Tilt</option>
-              <option value="lid">Fit pot lid · Seat and release</option>
-              <option value="basket">Place in basket · Lower and release</option>
-            </select>
-          </label>
+          <label class="query-label">Task <select id="assembly-task" class="light-select"></select></label>
+          <label class="query-label">Stage <select id="assembly-stage" class="light-select" disabled></select></label>
+        </div>
+        <div class="controls light-controls">
+          <button id="assembly-pause" disabled>Pause</button>
+          <button id="assembly-restart" disabled>Replay derivation</button>
+          <a class="pipeline-link" href="#studio">See this stage in Studio ↓</a>
         </div>
         <div class="vg-heading">Stage cost derivation</div>
-        <p><code>get_pc</code> and <code>get_centroid</code> denote the repository’s <code>get_point_cloud</code> and <code>centroid</code>.</p>
+        <p id="assembly-instruction"></p>
         <p id="assembly-status" class="assembly-status"></p>
         <pre class="assembly-code"><code id="expression">cost = ⟨cost⟩</code></pre>
       </div>
@@ -93,7 +116,7 @@
       <div class="pipeline-copy">
         <p class="label">Pipeline Step 2 · RAG Part Segmentation</p>
         <h3>From a part phrase to a query mask</h3>
-        <label class="query-label" for="part-query">1 · Part phrase from the stage constraint</label>
+        <label class="query-label" for="part-query">Part phrase · select another to explore the bank</label>
         <select id="part-query" class="light-select">
           <optgroup label="Retrieval and segmentation">
             <option value="cup spout">cup spout</option>
@@ -106,20 +129,24 @@
             <option value="the bottom of the cup">cup bottom</option>
           </optgroup>
         </select>
-        <h4>2 · Retrieve from the support bank</h4>
+        <p id="part-source"></p><h4>Support bank ranking</h4>
         <p id="part-match" role="status"></p>
         <ol id="rag-ranks" class="rag-ranks light-ranks" aria-label="Support Bank retrieval scores"></ol>
         <a class="pipeline-link" href="https://github.com/CUHKWilliam/SEAM-release/blob/main/seam/perception.py">SupportRetriever source</a>
       </div>
       <div class="segmentation-evidence">
+        <figure id="stage-mask-example" class="paper-panel" hidden>
+          <img alt="Selected stage geometry mask">
+          <figcaption></figcaption>
+        </figure>
         <div class="support-bank-header">
           <strong>Retrieved support pairs</strong>
           <small id="support-bank-meta">Each example pairs a support RGB image with its part mask.</small>
         </div>
         <div class="support-strip" id="rag-pair"></div>
         <div class="rag-output" id="rag-output" hidden>
-          <h4>3 · Segment the part in the query image</h4>
-          <p>DCAMA uses the support images and their masks to locate the requested part in the query scene.</p>
+          <h4>Published query mask</h4>
+          <p>This recorded DCAMA prediction uses the paper’s query image.</p>
           <figure class="paper-panel">
             <img alt="">
             <figcaption></figcaption>
@@ -134,8 +161,8 @@
 
 <section class="studio-band section" id="studio">
 <div class="wrap">
-  <p class="label">Interactive Studio · Simulation</p><h2>Explore SEAM on the UR5e</h2>
-  <p class="subtle">Select a task and press Run task to watch the SEAM constraint program, part segmentation, live solver optimization, and measured MuJoCo execution.</p>
+  <p class="label">Pipeline Step 3 · Solve and replay</p><h2>Explore SEAM on the UR5e</h2>
+  <p class="subtle">Run all stages in order or replay one stage. SciPy solves each recorded start state in your browser. The robot motion and geometry masks come from the corresponding MuJoCo recording.</p>
   <div class="studio">
     <section class="simulation-panel">
       <div class="simulation-toolbar">
@@ -143,10 +170,13 @@
           <select id="simulation-task" autocomplete="off">
             <option value="lid">Fit the pot lid</option>
             <option value="basket">Place the object in the basket</option>
-            <option value="pour">Pour into the bowl</option>
+            <option value="pour" selected>Pour into the bowl</option>
           </select>
         </label>
         <div class="controls" role="group" aria-label="Execution controls">
+          <button id="previous-stage" disabled>Previous</button>
+          <button id="next-stage" disabled>Next</button>
+          <button id="replay-stage" disabled>Replay stage</button>
           <button id="simulation-run" type="button" class="run-button" disabled>Run task</button>
         </div>
       </div>
@@ -159,19 +189,19 @@
           <div class="process-action" id="grasp-axis-note" hidden><small>Pink: handle axis · Cyan: gripper closing axis</small></div>
           <div class="process-action"><small id="optimization-phase">Press Run task to trace the solve.</small></div>
         </figure>
-        <figure><figcaption>Simulation RGB</figcaption><video id="simulation-rgb" muted playsinline preload="metadata" aria-label="Measured MuJoCo execution"></video></figure>
+        <figure><figcaption>Recorded MuJoCo RGB</figcaption><video id="simulation-rgb" muted playsinline preload="metadata" aria-label="Measured MuJoCo execution"></video></figure>
         <figure>
-          <figcaption>Simulation part masks</figcaption>
+          <figcaption>Recorded MuJoCo geometry masks</figcaption>
           <div class="mask-process">
             <img id="simulation-mask-rgb" alt="RGB before this stage">
             <img id="simulation-mask" alt="MuJoCo part mask overlay">
           </div>
           <div class="process-action"><small id="mask-phase">MuJoCo geom IDs</small></div>
           <p id="mask-legend"></p>
-          <a class="rag-support-link" id="rag-support-link" href="#pipeline-rag">
+          <a class="rag-support-link" id="rag-support-link" hidden href="#pipeline-rag">
             <div class="rag-support-thumbs">
-              <img id="sim-support-1" src="support-cup-spout-paper-1.png" alt="Retrieved support shot 1">
-              <img id="sim-support-2" src="support-cup-spout-paper-2.png" alt="Retrieved support shot 2">
+              <img id="sim-support-1"  alt="Retrieved support shot 1">
+              <img id="sim-support-2"  alt="Retrieved support shot 2">
             </div>
             <div class="rag-support-copy">
               <strong id="rag-support-label">Inspect RAG Support Bank ↑</strong>
@@ -180,8 +210,10 @@
           </a>
         </figure>
         <section class="simulation-code"><h3>SEAM stage constraint</h3><pre><code id="simulation-code"></code></pre>
-          <small>Expanded geometric costs for the selected stage. The simulation adapter binds named parts to MuJoCo geometry and constrains the wrist frame. Offsets are in meters.</small>
-          <a class="studio-link" href="https://github.com/CUHKWilliam/SEAM-release/blob/main/seam/vocabulary.py">Repository cost vocabulary</a>
+          <small id="stage-explanation"></small>
+          <h3 class="solver-result-title">Live solver objective</h3>
+          <small id="solver-description"></small>
+          <a class="studio-link" href="https://github.com/CUHKWilliam/SEAM-release/blob/main/seam/vocabulary.py">Repository cost vocabulary</a> · <a class="studio-link" href="https://github.com/CUHKWilliam/SEAM-release/blob/0ad26fc82fba9ee544bf9595c67c7d7c1e301bb5/seam/solver.py#L143">Live solver source</a>
           <h3 class="solver-result-title">Solver result</h3><pre id="simulation-result"></pre></section>
       </div>
     </section>
@@ -195,21 +227,6 @@
   <div class="result-grid">
     <div><strong>83.8%</strong><span>SEAM closed-loop success</span></div>
     <div><strong>0.60 s</strong><span>SEAM segmentation on an A6000</span></div>
-  </div>
-</section>
-
-<section class="wrap deployment" id="real-world">
-  <h2>Real-world deployment</h2>
-  <div class="deployment-grid">
-    <div class="deployment-cards" role="group" aria-label="Select a real-world video">
-      <button type="button" data-recording="pot" aria-pressed="true"><img src="seam-pot.jpg" loading="lazy" alt=""><span>Fit the pot lid</span></button>
-      <button type="button" data-recording="basket" aria-pressed="false"><img src="seam-basket.jpg" loading="lazy" alt=""><span>Place the object in the basket</span></button>
-      <button type="button" data-recording="pour" aria-pressed="false"><img src="seam-pour.jpg" loading="lazy" alt=""><span>Pour into the bowl</span></button>
-    </div>
-    <figure class="deployment-video">
-      <video id="recording" aria-label="Fit the pot lid" poster="seam-pot.jpg" src="seam-pot.mp4" controls playsinline preload="none"></video>
-      <figcaption id="recording-status" aria-live="polite">Fit the pot lid</figcaption>
-    </figure>
   </div>
 </section>
 

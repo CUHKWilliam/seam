@@ -1,4 +1,4 @@
-import { deriveStage, stageExpression, stageStart } from './constraint-geometry.js?v=19';
+import { deriveStage, stageExpression, stageStart } from './constraint-geometry.js?v=20';
 
 const recording = document.querySelector('#recording');
 const recordingStatus = document.querySelector('#recording-status');
@@ -25,14 +25,10 @@ recording.addEventListener('error', () => {
   recordingStatus.textContent = 'The recording could not be loaded.';
 });
 
-const STAGE_PROGRAMS = {
-  "pour": "cost = move_cost(\n    'cup spout', 'bowl center',\n    relative_pos=[0.0098, 0.0006, 0.2058],\n)\ncost += rotate_cost('cup body', get_axis(get_point_cloud('cup spout', -2)), -80)",
-  "lid": "cost = move_cost(\n    'lid center', 'teapot opening',\n    relative_pos=[0.0000, -0.0000, 0.0120],\n)\ngripper_open()",
-  "basket": "cost = move_cost(\n    'object center', 'basket opening',\n    relative_pos=[0.0000, 0.0000, -0.0311],\n)\ngripper_open()"
-};
-
 const assembly = document.querySelector('#pipeline-representation');
-const assemblyTask = document.querySelector('#assembly-task');
+const pauseButton = document.querySelector('#assembly-pause');
+const restartButton = document.querySelector('#assembly-restart');
+const instruction = document.querySelector('#assembly-instruction');
 const assemblyStatus = document.querySelector('#assembly-status');
 const expressionEl = document.querySelector('#expression');
 const vocabChips = assembly.querySelectorAll('[data-vocab]');
@@ -54,45 +50,49 @@ function renderAssembly(status, before, changed = '', after = '', rule = '', voc
   }
 }
 
-function startAssembly() {
-  clearTimeout(assemblyTimer);
-  const program = STAGE_PROGRAMS[assemblyTask.value];
-  const steps = deriveStage(program);
-  if (reducedMotion.matches) {
-    renderAssembly('Complete stage program', stageExpression(steps));
-    return;
-  }
-  let expression = stageStart;
-  renderAssembly('Start with the stage cost rule', expression);
-  if (!assemblyVisible) return;
-  let index = 0;
+let steps = [];
+let cursor = 0;
+let expression = stageStart;
+let paused = false;
 
-  function advance() {
-    if (index === steps.length) {
-      renderAssembly('Complete stage program', expression);
-      assemblyTimer = setTimeout(startAssembly, 4300);
-      return;
-    }
-    const [rule, vocab, from, to] = steps[index++];
-    const at = from ? expression.indexOf(from) : expression.length;
-    const before = expression.slice(0, at);
-    const after = expression.slice(at + from.length);
-    const status = from ? from + ' → ' + to.trim().split('\n')[0] : 'Gripper action after solving the cost';
-    renderAssembly(status, before, to, after, rule, vocab);
-    expression = before + to + after;
-    assemblyTimer = setTimeout(advance, 820);
-  }
-  assemblyTimer = setTimeout(advance, 950);
+function scheduleStep() {
+  clearTimeout(assemblyTimer);
+  pauseButton.disabled = !steps.length || cursor === steps.length;
+  pauseButton.textContent = paused ? 'Resume' : 'Pause';
+  if (!assemblyVisible || paused || !steps.length || cursor === steps.length) return;
+  assemblyTimer = setTimeout(advance, 780);
 }
 
-assemblyTask.addEventListener('change', startAssembly);
-reducedMotion.addEventListener('change', startAssembly);
-const assemblyObserver = new IntersectionObserver(([entry]) => {
-  assemblyVisible = entry.isIntersecting;
-  startAssembly();
+function advance() {
+  const [rule, vocab, from, to] = steps[cursor++];
+  const at = from ? expression.indexOf(from) : expression.length;
+  const before = expression.slice(0, at);
+  const after = expression.slice(at + from.length);
+  const status = from ? from + ' → ' + to.trim().split('\n')[0] : 'Gripper action after motion';
+  renderAssembly(status, before, to, after, rule, vocab);
+  expression = before + to + after;
+  if (cursor === steps.length) assemblyStatus.textContent = 'Complete stage program';
+  scheduleStep();
+}
+
+function startAssembly() {
+  paused = false;
+  cursor = reducedMotion.matches ? steps.length : 0;
+  expression = reducedMotion.matches ? stageExpression(steps) : stageStart;
+  renderAssembly(cursor ? 'Complete stage program' : 'Start with the stage cost', expression);
+  scheduleStep();
+}
+
+pauseButton.addEventListener('click', () => {
+  paused = !paused;
+  scheduleStep();
 });
-assemblyObserver.observe(expressionEl);
-startAssembly();
+restartButton.addEventListener('click', startAssembly);
+reducedMotion.addEventListener('change', startAssembly);
+new IntersectionObserver(([entry]) => {
+  assemblyVisible = entry.isIntersecting;
+  scheduleStep();
+}).observe(expressionEl);
 
 // SEAM RAG Support Bank D = {(K_i, P_i)} matching Section 3.4 & seam/perception.py
 function paperCase(key, aliases, slug) {
@@ -198,6 +198,10 @@ const queryCaption = ragOutput.querySelector('figcaption');
 const ragRanks = document.querySelector('#rag-ranks');
 const ragPair = document.querySelector('#rag-pair');
 const bankMeta = document.querySelector('#support-bank-meta');
+const stageMask = document.querySelector('#stage-mask-example');
+const partSource = document.querySelector('#part-source');
+const stageOption = new Option('Stage geometry', 'stage');
+partQuery.prepend(stageOption);
 const ragSection = document.querySelector('#pipeline-rag');
 const ragSupportLink = document.querySelector('#rag-support-link');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -213,6 +217,17 @@ async function playRetrieval(animate = true) {
   ragRanks.replaceChildren();
   ragPair.replaceChildren();
   ragOutput.hidden = true;
+  const useGeometry = query === 'stage';
+  stageMask.hidden = !useGeometry;
+  ragPair.hidden = useGeometry;
+  ragRanks.hidden = useGeometry;
+  ragSection.querySelector('.support-bank-header').hidden = useGeometry;
+  ragSection.querySelector('.pipeline-link').hidden = useGeometry;
+  ragSection.querySelector('h4').hidden = useGeometry;
+  if (useGeometry) {
+    partMatch.textContent = 'This stage uses recorded geometry. Select a bank example to explore retrieval.';
+    return;
+  }
   partMatch.textContent = `Query desc · “${query}”`;
   if (animate) await pause(240);
   if (id !== retrievalId) return;
@@ -246,7 +261,7 @@ async function playRetrieval(animate = true) {
     : `Showing ${winner.entry.shots.length} published support pairs`;
   bankMeta.textContent = winner.entry.queryResult
     ? `${shotCount} · RGB and binary mask examples from the appendix`
-    : `${shotCount} · Green shows the binary support mask`;
+    : `${shotCount} · Support masks only. No published query prediction for this entry.`;
 
   ragPair.replaceChildren();
   for (const shot of winner.entry.shots) {
@@ -278,7 +293,10 @@ async function playRetrieval(animate = true) {
   }
 }
 
-partQuery.addEventListener('change', () => void playRetrieval(true));
+partQuery.addEventListener('change', () => {
+  partSource.textContent = partQuery.value === 'stage' ? stageOption.text : 'Exploring a support bank example';
+  void playRetrieval(true);
+});
 ragSupportLink?.addEventListener('click', event => {
   event.preventDefault();
   const desired = ragSupportLink.dataset.query;
@@ -289,9 +307,52 @@ ragSupportLink?.addEventListener('click', event => {
   void playRetrieval(true);
 });
 
-const retrievalObserver = new IntersectionObserver(([entry]) => {
-  if (!entry.isIntersecting) return;
-  retrievalObserver.disconnect();
-  if (retrievalId === 0) void playRetrieval(true);
-});
-retrievalObserver.observe(partQuery);
+export function clearStage() {
+  steps = [];
+  scheduleStep();
+  restartButton.disabled = true;
+  renderAssembly('Loading stage…', '');
+  instruction.textContent = '';
+  retrievalId++;
+  ragSupportLink.hidden = true;
+  ragSection.hidden = true;
+}
+
+export function presentStage(stage, maskUrl, description) {
+  steps = deriveStage(stage);
+  instruction.textContent = description;
+  restartButton.disabled = false;
+  startAssembly();
+
+  const { source, target } = stage.input.semantic.move;
+  const part = source === 'cup spout' ? source : target;
+  const query = {
+    'cup handle': 'the handle of the cup',
+    'cup spout': 'cup spout',
+    'pot opening': 'teapot opening',
+  }[part];
+  const label = query === 'teapot opening' ? query : part;
+  const entry = SUPPORT_BANK.find(item => item.key === label);
+  stageOption.text = `Stage geometry · ${stage.title}`;
+  stageMask.querySelector('img').src = maskUrl;
+  stageMask.querySelector('figcaption').textContent = `${stage.title} · MuJoCo geometry IDs`;
+  partSource.textContent = `Selected stage · ${stage.title}`;
+  partQuery.value = query || 'stage';
+  ragSection.hidden = false;
+  void playRetrieval(false);
+
+  ragSupportLink.hidden = !entry || !query;
+  if (!query || !entry) return;
+  ragSupportLink.dataset.query = query;
+  const thumbnails = ragSupportLink.querySelectorAll('img');
+  thumbnails.forEach((image, index) => {
+    const shot = entry.shots[index];
+    image.hidden = !shot;
+    if (shot) {
+      image.src = shot.img;
+      image.alt = shot.caption;
+    } else image.removeAttribute('src');
+  });
+  document.querySelector('#rag-support-label').textContent = `Support bank · ${label} ↑`;
+  document.querySelector('#rag-support-sub').textContent = 'Reference images from the support bank';
+}

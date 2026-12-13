@@ -1,4 +1,5 @@
-import { deriveStage, stageExpression } from './constraint-geometry.js?v=19';
+import { clearStage, presentStage } from './studio.js?v=20';
+import { deriveStage, stageExpression } from './constraint-geometry.js?v=20';
 
 const task = document.querySelector('#simulation-task');
 const stages = document.querySelector('#simulation-stages');
@@ -15,11 +16,14 @@ const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const code = document.querySelector('#simulation-code');
 const result = document.querySelector('#simulation-result');
 const run = document.querySelector('#simulation-run');
-const ragSupportLink = document.querySelector('#rag-support-link');
-const simSupport1 = document.querySelector('#sim-support-1');
-const simSupport2 = document.querySelector('#sim-support-2');
-const ragSupportLabel = document.querySelector('#rag-support-label');
-const ragSupportSub = document.querySelector('#rag-support-sub');
+const assemblyTask = document.querySelector('#assembly-task');
+const assemblyStage = document.querySelector('#assembly-stage');
+const previous = document.querySelector('#previous-stage');
+const next = document.querySelector('#next-stage');
+const replay = document.querySelector('#replay-stage');
+const explanation = document.querySelector('#stage-explanation');
+const solverDescription = document.querySelector('#solver-description');
+assemblyTask.replaceChildren(...Array.from(task.options, option => option.cloneNode(true)));
 
 let recording;
 let directory;
@@ -61,48 +65,19 @@ function showStage(index, executed = false, solved) {
     : task.value === 'lid'
     ? (lidAlignment ? 'Magenta: lid disc · Amber: opening rim · Crosses: alignment centers' : 'Magenta: lid knob · Amber: opening rim')
     : 'Green: moving part · Blue: receptacle';
-  if (ragSupportLink) {
-    let entry;
-    if (task.value === 'pour' && index < 3) {
-      entry = {
-        query: 'the handle of the cup',
-        img1: 'support-cup-handle-1.jpg',
-        img2: 'support-cup-spout-paper-1.png',
-        label: 'RAG support bank · “the handle of the cup” ↑',
-        sub: 'Matched support pair for grasping the cup handle',
-      };
-    } else if (task.value === 'pour') {
-      entry = {
-        query: 'cup spout',
-        img1: 'support-cup-spout-paper-1.png',
-        img2: 'support-cup-spout-paper-2.png',
-        label: 'RAG support bank · “the spout of the cup” ↑',
-        sub: 'Cup-spout reference RGB and masks from separate images',
-      };
-    } else if (task.value === 'lid') {
-      entry = {
-        query: 'teapot opening',
-        img1: 'support-teapot-opening-paper-1.png',
-        img2: 'support-teapot-opening-paper-2.png',
-        label: 'RAG support bank · teapot opening ↑',
-        sub: 'Teapot-opening support RGB and masks',
-      };
-    } else {
-      entry = {
-        query: 'the body of the bowl',
-        img1: 'support-bowl-1.jpg',
-        img2: 'support-bowl-2.jpg',
-        label: 'RAG support bank · receptacle grounding ↑',
-        sub: 'Inspect Support Bank retrieval & mask transfer in the pipeline',
-      };
-    }
-    ragSupportLink.dataset.query = entry.query;
-    simSupport1.src = entry.img1;
-    simSupport2.src = entry.img2;
-    ragSupportLabel.textContent = entry.label;
-    if (ragSupportSub) ragSupportSub.textContent = entry.sub;
-  }
   const { move, rotation } = stage.input.semantic;
+  const step = `Stage ${index + 1} of ${recording.stages.length} · ${stage.title}`;
+  const reference = rotation
+    ? ` Both tilts share the pre-tilt pose (rotation_reference). Target: ${rotation.angle_deg}° from that pose.`
+    : '';
+  explanation.textContent = step + reference;
+  solverDescription.textContent = rotation
+    ? 'Live pose solve · spout position and wrist-frame alignment. The recorded spout axis and absolute angle set the target orientation.'
+    : 'Live pose solve · distance between stage anchors and signed wrist-frame alignment. Offsets are in meters.';
+  assemblyStage.value = String(index);
+  previous.disabled = index === 0;
+  next.disabled = index === recording.stages.length - 1;
+  if (!executed && !solved) presentStage(stage, mask.src, step + reference);
   const target = pour && move.source === 'cup spout'
     ? move.target_xyz.map((value, axis) => value + move.offset[axis])
     : (lidAlignment ? move.target_xyz : null);
@@ -114,25 +89,26 @@ function showStage(index, executed = false, solved) {
     rgb.currentTime = stage.start;
     trajectory?.showStage(motionCapture.frames[frameNumber(stage.start)]);
   }
-  if (history.has(index) && !executed) {
+  if (history.get(index)?.length && !executed) {
     const trace = history.get(index);
     drawTrace(trace, trace.length, stage.goal);
   } else if (!executed) {
     tracePhase.textContent = 'Press Run task to trace the solve.';
   }
-  code.textContent = stageExpression(deriveStage(stage.program));
+  code.textContent = stageExpression(deriveStage(stage));
   const pose = (solved || stage).goal.slice(0, 3).map(value => value.toFixed(3));
   const residuals = (solved || stage).cost.map(value => value.toExponential(2));
   const centerOffset = task.value === 'lid' ? recording.evidence.xy_error_m : null;
   result.textContent = [
     solved ? 'Live SciPy NextGoalSolver' : 'Captured SciPy NextGoalSolver',
     `Goal XYZ (m)  [${pose.join(', ')}]`,
-    `Residuals      [${residuals.join(', ')}]`,
+    `Position error (m)  ${residuals[0]}`,
+    `Wrist frame error (m)  ${residuals[1]}`,
     executed ? `Measured tracking error  ${(stage.tracking_error * 1000).toFixed(1)} mm` : '',
     pour && index === 1 && Number.isFinite(recording.evidence.jaw_handle_grasp_angle_deg)
       ? `Closing axis to handle axis  ${recording.evidence.jaw_handle_grasp_angle_deg.toFixed(1)}° (recorded)` : '',
-    pour && index >= 3 ? `Cup retained · ${recording.evidence.particles_in_bowl}/${recording.evidence.particle_count} particles in bowl (recorded)` : '',
-    lidAlignment && centerOffset != null ? `Final lid-to-opening XY offset  ${(centerOffset * 1000).toFixed(1)} mm (recorded)` : '',
+    pour && index === recording.stages.length - 1 ? `Cup retained · ${recording.evidence.particles_in_bowl}/${recording.evidence.particle_count} particles in bowl (recorded)` : '',
+    lidAlignment && centerOffset != null && stage.program.includes('gripper_open') ? `Final lid-to-opening XY offset  ${(centerOffset * 1000).toFixed(1)} mm (recorded)` : '',
   ].filter(Boolean).join('\n');
 }
 
@@ -145,12 +121,21 @@ function endPlayback() {
 
 function ready(message = 'Ready to replay the optimized simulation trace.') {
   status.textContent = message;
-  run.disabled = false;
+  run.disabled = replay.disabled = false;
 }
 
 async function loadTask() {
   endPlayback();
   const id = ++loadId;
+  recording = undefined;
+  clearStage();
+  assemblyTask.value = task.value;
+  assemblyStage.replaceChildren();
+  previous.disabled = next.disabled = replay.disabled = assemblyStage.disabled = true;
+  explanation.textContent = solverDescription.textContent = '';
+  maskPhase.textContent = maskLegend.textContent = '';
+  graspAxisNote.hidden = true;
+  tracePhase.textContent = '';
   directory = new URL(`simulation-${task.value}-`, document.baseURI).href;
   const dir = directory;
   run.disabled = true;
@@ -176,6 +161,12 @@ async function loadTask() {
     const [data, captured, viewport] = await Promise.all([...responses.map(response => response.json()), loadingTrajectory]);
     if (id !== loadId) return;
     if (!data.success || !data.stages.length) throw new Error('This recording has no successful execution.');
+    if (!captured.frames?.length || !(captured.fps > 0)) throw new Error('Missing motion capture.');
+    for (const stage of data.stages) {
+      if (!stage.input?.semantic?.move || !(stage.end > stage.start)) {
+        throw new Error(`Incomplete stage: ${stage.title}`);
+      }
+    }
     recording = data;
     motionCapture = captured;
     trajectory = viewport;
@@ -185,20 +176,22 @@ async function loadTask() {
     rgb.src = dir + data.rgb;
     if (data.poster) rgb.poster = dir + data.poster;
     data.stages.forEach((stage, index) => {
+      assemblyStage.add(new Option(`${index + 1}. ${stage.title}`, String(index)));
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = stage.title;
-      button.addEventListener('click', () => {
-        endPlayback();
-        showStage(index);
-        ready('Stage selected. Start playback to see its execution.');
-      });
+      button.addEventListener('click', () => selectStage(index));
       stages.append(button);
     });
+    assemblyStage.disabled = false;
     showStage(0);
     ready();
   } catch (error) {
-    if (id === loadId) status.textContent = error.message;
+    if (id !== loadId) return;
+    trajectoryHost.setAttribute('aria-busy', 'false');
+    status.textContent = error.message;
+    stages.replaceChildren();
+    document.querySelector('#assembly-status').textContent = error.message;
   }
 }
 
@@ -259,7 +252,7 @@ function animateTrace(trace, goal, id) {
 }
 
 function solveStage(stage, id) {
-  if (!worker) worker = new Worker(new URL('./worker.js', import.meta.url));
+  if (!worker) worker = new Worker(new URL('./worker.js?v=20', import.meta.url));
   const solver = worker;
   return new Promise((resolve, reject) => {
     const fail = error => finish(reject, error);
@@ -286,7 +279,7 @@ async function play(start, stop) {
   const id = playbackId;
   const stage = recording.stages[start];
   showStage(start);
-  run.disabled = true;
+  run.disabled = replay.disabled = true;
   status.textContent = `Optimizing · ${stage.title}`;
   try {
     const [solved] = await Promise.all([solveStage(stage, id), animateMask()]);
@@ -331,7 +324,7 @@ function updatePlayback() {
       void play(start + 1, stop);
       return;
     }
-    ready(stop === recording.stages.length - 1 ? 'Simulation complete.' : 'Stage complete.');
+    ready(stop < recording.stages.length - 1 ? 'Stage complete.' : 'Final stage complete.');
   }
 }
 
@@ -346,5 +339,19 @@ if ('requestVideoFrameCallback' in rgb) {
 }
 rgb.addEventListener('ended', updatePlayback);
 run.addEventListener('click', () => play(0, recording.stages.length - 1));
+function selectStage(index) {
+  endPlayback();
+  showStage(index);
+  ready('Stage selected. Replay stage to solve and watch this step.');
+}
+
+previous.addEventListener('click', () => selectStage(activeStage - 1));
+next.addEventListener('click', () => selectStage(activeStage + 1));
+replay.addEventListener('click', () => play(activeStage, activeStage));
+assemblyStage.addEventListener('change', () => selectStage(Number(assemblyStage.value)));
+assemblyTask.addEventListener('change', () => {
+  task.value = assemblyTask.value;
+  void loadTask();
+});
 task.addEventListener('change', loadTask);
 loadTask();

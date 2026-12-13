@@ -88,7 +88,7 @@ footer.wrap{display:flex;gap:1.25rem;border-top:1px solid var(--border);padding-
 .rag-ranks{padding:0;list-style:none}
 .rag-ranks li{display:flex;justify-content:space-between;padding:.35rem .55rem;border-top:1px solid #547467}
 .rag-ranks .winner{color:#a3ebc2;font-weight:700}
-.deployment{padding:0 0 4rem;scroll-margin-top:1.25rem}
+.deployment{padding:3rem 0 1rem;scroll-margin-top:1.25rem}
 .deployment-grid{display:grid;grid-template-columns:minmax(12rem,.9fr) minmax(0,2.25fr);gap:1rem;margin-top:1.3rem;align-items:start}
 .deployment-cards{display:grid;gap:.6rem}
 .deployment-cards button{display:flex;align-items:center;gap:.8rem;text-align:left;min-height:4.85rem;padding:.55rem;border:1px solid var(--border);border-radius:.55rem;color:var(--ink);background:white;font-weight:650}
@@ -158,3 +158,24 @@ footer.wrap{display:flex;gap:1.25rem;border-top:1px solid var(--border);padding-
 .rag-output .paper-panel{max-width:25rem}
 
 #grasp-axis-note[hidden]{display:none}
+
+/* Keep the active stage readable on narrow screens. */
+.comparison article:nth-child(2) { border-top-width: 4px; }
+.comparison code { display: block; margin-top: .8rem; color: var(--green); }
+.comparison + figure { margin-bottom: 3rem; }
+.assembly-code { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 13rem; }
+.assembly-toolbar label { flex-wrap: wrap; min-width: 0; }
+.assembly-stage, .pipeline-copy, .segmentation-evidence { min-width: 0; }
+.assembly-stage p { margin: 0; }
+.assembly-toolbar select { max-width: 100%; }
+.grammar-rules code { overflow-wrap: anywhere; }
+.rag-support-thumbs:has(img[hidden]) { grid-template-columns: 3.1rem; }
+.simulation-code small, #part-source { display: block; margin: .45rem 0; }
+#stage-mask-example img { max-width: 32rem; }
+@media (max-width: 600px) {
+  .grammar-rules li { display: grid; gap: .1rem; }
+  .grammar-rules li span { text-align: left; }
+  .simulation-toolbar label { flex-wrap: wrap; min-width: 0; }
+  .pipeline-card, .simulation-panel { padding: .85rem; }
+  .assembly-code { font-size: .75rem; }
+}

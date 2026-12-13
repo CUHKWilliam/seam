@@ -9,12 +9,17 @@ async function getSource(filename) {
 
 async function openPython() {
   importScripts(indexURL + 'pyodide.js');
-  const files = ['pose_helpers.py', 'nextgoal_solver.py', 'browser_adapter.py', 'scene_constraints.py'];
-  const [python, ...source] = await Promise.all([
+  // Vendored from CUHKWilliam/SEAM-release at 0ad26fc82fba9ee544bf9595c67c7d7c1e301bb5.
+  const modules = ['geometry', 'transforms', 'solver'];
+  const [python, adapter, ...sources] = await Promise.all([
     loadPyodide({ indexURL, packages: ['scipy'] }),
-    ...files.map(getSource),
+    getSource('scene_constraints.py?v=20'),
+    ...modules.map(name => getSource(`seam-${name}.py?v=20`)),
   ]);
-  python.runPython(source.join('\n'));
+  python.FS.mkdirTree('seam');
+  python.FS.writeFile('seam/__init__.py', '');
+  modules.forEach((name, index) => python.FS.writeFile(`seam/${name}.py`, sources[index]));
+  python.runPython(adapter);
   return python;
 }
 
