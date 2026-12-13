@@ -326,7 +326,7 @@ export async function createTrajectoryView(host) {
       if (axis) {
         const direction = new THREE.Vector3().fromArray(axis).normalize();
         updateLine(rotationAxis, [-.085, .085].map(distance =>
-          openingCenter.position.clone().addScaledVector(direction, distance)));
+          openingCenter.position.clone().addScaledVector(direction, distance).toArray()));
       }
     },
     setTask(task, frame) {

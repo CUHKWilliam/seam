@@ -16,9 +16,10 @@ async function openPython() {
     getSource('scene_constraints.py?v=20'),
     ...modules.map(name => getSource(`seam-${name}.py?v=20`)),
   ]);
-  python.FS.mkdirTree('seam');
-  python.FS.writeFile('seam/__init__.py', '');
-  modules.forEach((name, index) => python.FS.writeFile(`seam/${name}.py`, sources[index]));
+  const directory = python.FS.cwd() + '/seam';
+  python.FS.mkdirTree(directory);
+  python.FS.writeFile(directory + '/__init__.py', '');
+  modules.forEach((name, index) => python.FS.writeFile(`${directory}/${name}.py`, sources[index]));
   python.runPython(adapter);
   return python;
 }
@@ -34,6 +35,6 @@ self.addEventListener('message', async ({ data }) => {
       solve.destroy();
     }
   } catch (error) {
-    self.postMessage({ id: data.id, error: error.message });
+    self.postMessage({ id: data.id, error: error.message || `Python runtime error (${error.errno ?? String(error)})` });
   }
 });

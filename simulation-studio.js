@@ -150,7 +150,7 @@ async function loadTask() {
   code.textContent = result.textContent = '';
   status.textContent = 'Loading simulation…';
   try {
-    loadingTrajectory ??= import('./trajectory-view.js?v=5')
+    loadingTrajectory ??= import('./trajectory-view.js?v=21')
       .then(({ createTrajectoryView }) => createTrajectoryView(trajectoryHost))
       .catch(() => null);
     const lid = task.value === 'lid';
@@ -252,14 +252,16 @@ function animateTrace(trace, goal, id) {
 }
 
 function solveStage(stage, id) {
-  if (!worker) worker = new Worker(new URL('./worker.js?v=20', import.meta.url));
+  if (!worker) worker = new Worker(new URL('./worker.js?v=21', import.meta.url));
   const solver = worker;
   return new Promise((resolve, reject) => {
     const fail = error => finish(reject, error);
     const receive = ({ data }) => {
       if (data.id !== id) return;
       if (data.error) fail(new Error(data.error));
-      else finish(resolve, data.result);
+      else if (!data.result?.goal || !Array.isArray(data.result.trace)) {
+        fail(new Error('Incomplete response from the pose solver.'));
+      } else finish(resolve, data.result);
     };
     function finish(callback, value) {
       clearTimeout(timer);
